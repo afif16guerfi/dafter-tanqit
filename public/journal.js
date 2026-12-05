@@ -66,9 +66,10 @@ const wkTitle=w=>`الأسبوع من الأحد ${fd(w)} إلى الخميس ${
  schLabel=s=>`«${esc(s.name)}» (${fd(s.start)} ← ${s.end?fd(s.end):'مفتوح'})`;
 /* ---------- الشاشة الرئيسية للوحدة ---------- */
 const IC={tq:'<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>',
- cj:'<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h3M8 18h6"/></svg>'};
-window.modNav=a=>`<div class="modnav noprint"><button class="g ${a==='tq'?'on':''}" onclick="CJH.nav('tq')" aria-label="دفتر التنقيط">${IC.tq}<span>دفتر التنقيط<small>النقاط والمعدلات والإحصائيات</small></span></button><button class="g ${a==='cj'?'on':''}" onclick="CJH.nav('cj')" aria-label="الدفتر اليومي">${IC.cj}<span>الدفتر اليومي<small>الجداول الزمنية والدروس الأسبوعية</small></span></button></div>`;
-window.cjGo=()=>{cur=null;nsOn=false;cjOn=true;render();scrollTo(0,0)};
+ cj:'<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h3M8 18h6"/></svg>',
+ st:'<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>'};
+window.modNav=a=>`<div class="modnav noprint"><button class="g ${a==='tq'?'on':''}" onclick="CJH.nav('tq')" aria-label="دفتر التنقيط">${IC.tq}<span>دفتر التنقيط<small>النقاط والمعدلات والإحصائيات</small></span></button><button class="g ${a==='cj'?'on':''}" onclick="CJH.nav('cj')" aria-label="الدفتر اليومي">${IC.cj}<span>الدفتر اليومي<small>الجداول الزمنية والدروس الأسبوعية</small></span></button><button class="g ${a==='st'?'on':''}" onclick="CJH.nav('st')" aria-label="الاستوديو">${IC.st}<span>الاستوديو<small>امتحانات وسلاسل وتمارين بمعادلات</small></span></button></div>`;
+window.cjGo=()=>{cur=null;nsOn=false;cjOn=true;stOn=false;if(window.stLeave)stLeave();render();scrollTo(0,0)};
 window.cjView=()=>{if(!st||st.uid!==ME.id||st.base!==nz(S.p.season||'')){st=newSt();L=SE=EX=null}$('#hs').textContent=S.p.name?('الأستاذ: '+S.p.name):'';$('#app').style.maxWidth='1500px';
  if(!st.season)return void($('#app').innerHTML=window.modNav('cj')+'<div class="card"><h2>الدفتر اليومي</h2><p>حدّد «الموسم الدراسي» من الصفحة الرئيسية (بيانات الأستاذ) أولاً، ثم عُد إلى الدفتر اليومي.</p></div>');
  draw();if(!st.ready&&!st.err)load();else if(st.ready)ensureWk()};
@@ -233,7 +234,7 @@ async function doPrint(D){const host=pdfHost();try{await pdfReady();const pages=
  catch(e){host.innerHTML='';toast('تعذّر تجهيز الطباعة: '+((e&&e.message)||e),'er',0)}}
 /* ---------- الدوال المستدعاة من الواجهة ---------- */
 window.CJH={
- nav(a){if(L||document.getElementById('cjm'))return;if(a==='tq')home();else cjGo()},
+ nav(a){if(L||document.getElementById('cjm'))return;if(a==='tq')home();else if(a==='st')stGo();else cjGo()},
  async cl(){if(L){if(!(await closeL()))return;mclose();draw();refreshCat().then(draw);return}SE=null;mclose();draw()},
  season(v){if(!v||v===st.season)return;st.tok++;Object.assign(st,{loading:false,season:v,sch:[],cat:[],dates:[],lessons:new Map(),loaded:new Set(),ready:false,err:'',week:curWk()});draw();load()},
  retry(){st.err='';draw();load()},

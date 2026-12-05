@@ -2,7 +2,8 @@ const express=require('express'),{MongoClient,ObjectId}=require('mongodb'),bcryp
 const {MONGODB_URI,JWT_SECRET,ADMIN_USER='admin',ADMIN_PASSWORD,DB_NAME='dafter',PORT=3000}=process.env;
 if(!MONGODB_URI||!JWT_SECRET){console.error('MONGODB_URI و JWT_SECRET مطلوبان');process.exit(1)}
 const app=express();app.set('trust proxy',1);
-app.use(helmet({contentSecurityPolicy:{directives:{defaultSrc:["'self'"],scriptSrc:["'self'","'unsafe-inline'","https://cdnjs.cloudflare.com"],scriptSrcAttr:["'unsafe-inline'"],styleSrc:["'self'","'unsafe-inline'","https://fonts.googleapis.com"],fontSrc:["https://fonts.gstatic.com","data:"],imgSrc:["'self'","data:"],connectSrc:["'self'","https://fonts.googleapis.com","https://fonts.gstatic.com"],upgradeInsecureRequests:null}}}));
+app.use(helmet({contentSecurityPolicy:{directives:{defaultSrc:["'self'"],scriptSrc:["'self'","'unsafe-inline'","https://cdnjs.cloudflare.com"],scriptSrcAttr:["'unsafe-inline'"],styleSrc:["'self'","'unsafe-inline'","https://fonts.googleapis.com"],fontSrc:["'self'","https://fonts.gstatic.com","data:"],imgSrc:["'self'","data:","blob:"],connectSrc:["'self'","https://fonts.googleapis.com","https://fonts.gstatic.com"],upgradeInsecureRequests:null}}}));
+app.use(require('compression')());   // ضغط gzip (حزمة الاستوديو 1.2MB ← ~370KB)
 app.use(express.json({limit:'12mb'}));
 let db;const col=n=>db.collection(n),oid=x=>ObjectId.isValid(x)?new ObjectId(x):null;
 const pub=u=>({id:String(u._id),username:u.username,name:u.name,role:u.role,active:u.active,subject:u.subject||''});
@@ -49,7 +50,7 @@ app.patch('/api/users/:id',A,wrap(async(q,s)=>{const id=oid(q.params.id);if(!id)
  if(!Object.keys(set).length)return bad(s,'لا تغييرات');const r=await col('users').updateOne({_id:id},{$set:set});if(!r.matchedCount)return s.status(404).json({error:'غير موجود'});
  audit(q.user._id,'update_user',String(id)+' '+Object.keys(set).join(','));s.json({ok:1})}));
 app.delete('/api/users/:id',A,wrap(async(q,s)=>{const id=oid(q.params.id),u=id&&await col('users').findOne({_id:id});if(!u)return s.status(404).json({error:'غير موجود'});if(u.role!=='teacher')return bad(s,'لا يمكن حذف حساب الإدارة');
- await Promise.all([col('users').deleteOne({_id:id}),col('data').deleteOne({_id:id}),col('snapshots').deleteMany({uid:id}),col('cj_schedules').deleteMany({uid:id}),col('cj_lessons').deleteMany({uid:id}),col('cj_settings').deleteMany({uid:id})]);audit(q.user._id,'delete_user',u.username);s.json({ok:1})}));
+ await Promise.all([col('users').deleteOne({_id:id}),col('data').deleteOne({_id:id}),col('snapshots').deleteMany({uid:id}),col('cj_schedules').deleteMany({uid:id}),col('cj_lessons').deleteMany({uid:id}),col('cj_settings').deleteMany({uid:id}),col('studio_docs').deleteMany({uid:id}),col('studio_prefs').deleteMany({uid:id}),col('studio_fonts').deleteMany({uid:id}),col('studio_templates').deleteMany({uid:id})]);audit(q.user._id,'delete_user',u.username);s.json({ok:1})}));
 
 
 // ===== الدفتر اليومي (Cahier Journal): مجموعات مستقلة cj_* معزولة بمعرّف الحساب، لا تمسّ وثيقة دفتر التنقيط =====
@@ -113,6 +114,59 @@ app.put('/api/cj/settings',T,wrap(async(q,s)=>{const b=q.body||{},season=seasonO
   hidden=(Array.isArray(b.hidden)?b.hidden:[]).slice(0,300).map(x=>cs(x,100)).filter(Boolean);
  await col('cj_settings').updateOne({uid:q.user._id,season},{$set:{colors,hidden,updatedAt:new Date()},$setOnInsert:{createdAt:new Date()}},{upsert:true});s.json({ok:1})}));
 
+
+// ===== استوديو الامتحانات والسلاسل والتمارين: مجموعات مستقلة studio_* معزولة بمعرّف الحساب، لا تمسّ بقية الأقسام =====
+// studio_docs: وثيقة لكل عمل (محتوى JSON قابل لإعادة التحرير الكامل وليس ملف PDF). ver لكشف التعارض بين الأجهزة.
+// studio_prefs: تفضيلات (خطوط افتراضية...)، studio_fonts: خطوط رفعها الأستاذ.
+const ST_KINDS=['exam','series','exercise'],ST_MODES=['document','free'],stMax=8e6;
+const stMeta=m=>{const o={};if(m&&typeof m==='object'&&!Array.isArray(m))for(const k of Object.keys(m).slice(0,40)){if(!/^[A-Za-z0-9_]{1,30}$/.test(k))continue;const v=m[k];o[k]=typeof v==='string'?v.slice(0,300):(typeof v==='number'||typeof v==='boolean')?v:undefined}return o};
+const stOut=x=>({id:String(x._id),kind:x.kind,mode:x.mode,title:x.title,meta:x.meta||{},folder:x.folder||'',draft:!!x.draft,tpl:!!x.tpl,ver:x.ver||1,createdAt:x.createdAt,updatedAt:x.updatedAt});
+const stSize=c=>{try{return JSON.stringify(c).length}catch(e){return Infinity}};
+app.get('/api/studio/docs',T,wrap(async(q,s)=>{const f={uid:q.user._id};if(ST_KINDS.includes(q.query.kind))f.kind=q.query.kind;
+ const l=await col('studio_docs').find(f).project({content:0}).sort({updatedAt:-1}).limit(1000).toArray();s.json({list:l.map(stOut)})}));
+app.get('/api/studio/docs/:id',T,wrap(async(q,s)=>{const id=oid(q.params.id),x=id&&await col('studio_docs').findOne({_id:id,uid:q.user._id});if(!x)return s.status(404).json({error:'العمل غير موجود'});s.json({doc:{...stOut(x),content:x.content||null}})}));
+app.post('/api/studio/docs',T,wrap(async(q,s)=>{const b=q.body||{};if(!ST_KINDS.includes(b.kind))return bad(s,'نوع غير صالح');const mode=ST_MODES.includes(b.mode)?b.mode:'document';
+ if(b.content!=null&&(typeof b.content!=='object'||stSize(b.content)>stMax))return bad(s,'المحتوى غير صالح أو كبير جداً');
+ const now=new Date(),d={uid:q.user._id,kind:b.kind,mode,title:cs(b.title,150)||'بدون عنوان',meta:stMeta(b.meta),folder:cs(b.folder,60),draft:b.draft!==false,content:b.content||null,ver:1,createdAt:now,updatedAt:now};
+ const r=await col('studio_docs').insertOne(d);s.json({doc:stOut({...d,_id:r.insertedId})})}));
+app.put('/api/studio/docs/:id',T,wrap(async(q,s)=>{const id=oid(q.params.id);if(!id)return bad(s,'معرّف غير صالح');const b=q.body||{},set={updatedAt:new Date()};
+ if(b.title!=null)set.title=cs(b.title,150)||'بدون عنوان';if(b.meta!=null)set.meta=stMeta(b.meta);if(b.folder!=null)set.folder=cs(b.folder,60);if(b.draft!=null)set.draft=b.draft===true;if(b.tpl!=null)set.tpl=b.tpl===true;
+ if(b.content!=null){if(typeof b.content!=='object'||stSize(b.content)>stMax)return bad(s,'المحتوى غير صالح أو كبير جداً');set.content=b.content}
+ const f={_id:id,uid:q.user._id};if(Number.isInteger(b.ver))f.ver=b.ver;
+ const r=await col('studio_docs').findOneAndUpdate(f,{$set:set,$inc:{ver:1}},{returnDocument:'after',projection:{content:0}});const x=r&&(r.value||r);
+ if(!x||!x._id){const ex=await col('studio_docs').findOne({_id:id,uid:q.user._id},{projection:{_id:1}});return ex?s.status(409).json({error:'عُدّل هذا العمل من جهاز أو نافذة أخرى',conflict:true}):s.status(404).json({error:'العمل غير موجود'})}
+ s.json({doc:stOut(x)})}));
+app.post('/api/studio/docs/:id/copy',T,wrap(async(q,s)=>{const id=oid(q.params.id),x=id&&await col('studio_docs').findOne({_id:id,uid:q.user._id});if(!x)return s.status(404).json({error:'العمل غير موجود'});
+ const now=new Date(),{_id,...rest}=x,d={...rest,title:cs((x.title||'')+' (نسخة)',150),draft:true,tpl:false,ver:1,createdAt:now,updatedAt:now},r=await col('studio_docs').insertOne(d);s.json({doc:stOut({...d,_id:r.insertedId})})}));
+app.delete('/api/studio/docs/:id',T,wrap(async(q,s)=>{const id=oid(q.params.id);if(!id)return bad(s,'معرّف غير صالح');const r=await col('studio_docs').deleteOne({_id:id,uid:q.user._id});if(!r.deletedCount)return s.status(404).json({error:'العمل غير موجود'});s.json({ok:1})}));
+app.get('/api/studio/prefs',T,wrap(async(q,s)=>{const x=await col('studio_prefs').findOne({_id:q.user._id});s.json({prefs:(x&&x.prefs)||{}})}));
+app.put('/api/studio/prefs',T,wrap(async(q,s)=>{const p=q.body&&q.body.prefs;if(!p||typeof p!=='object'||Array.isArray(p)||stSize(p)>2e5)return bad(s,'تفضيلات غير صالحة');
+ await col('studio_prefs').updateOne({_id:q.user._id},{$set:{prefs:p,updatedAt:new Date()}},{upsert:true});s.json({ok:1})}));
+// خطوط مرفوعة: تُخزَّن base64 (حتى 3 ميغابايت للخط و30 خطاً للأستاذ). نتحقق من توقيع الملف لا من اسمه فقط.
+const FONT_SIG={woff:'774f4646',woff2:'774f4632',ttf:'00010000',otf:'4f54544f'};
+app.get('/api/studio/fonts',T,wrap(async(q,s)=>{const l=await col('studio_fonts').find({uid:q.user._id}).project({data:0}).sort({createdAt:1}).limit(60).toArray();s.json({list:l.map(x=>({id:String(x._id),name:x.name,fmt:x.fmt,lang:x.lang}))})}));
+app.get('/api/studio/fonts/:id',T,wrap(async(q,s)=>{const id=oid(q.params.id),x=id&&await col('studio_fonts').findOne({_id:id,uid:q.user._id});if(!x)return s.status(404).json({error:'الخط غير موجود'});s.json({id:String(x._id),name:x.name,fmt:x.fmt,data:x.data})}));
+app.post('/api/studio/fonts',T,wrap(async(q,s)=>{const b=q.body||{},name=cs(b.name,60),fmt=String(b.fmt||'').toLowerCase(),data=String(b.data||'');
+ if(!name)return bad(s,'اسم الخط مطلوب');if(!FONT_SIG[fmt])return bad(s,'الصيغة المدعومة: WOFF وWOFF2 وTTF وOTF');if(data.length>4.2e6||!/^[A-Za-z0-9+/=]+$/.test(data))return bad(s,'ملف الخط غير صالح أو أكبر من 3 ميغابايت');
+ if(Buffer.from(data.slice(0,12),'base64').subarray(0,4).toString('hex')!==FONT_SIG[fmt])return bad(s,'محتوى الملف لا يطابق صيغة الخط');
+ if(await col('studio_fonts').countDocuments({uid:q.user._id})>=30)return bad(s,'بلغت الحد الأقصى (30 خطاً)');
+ const d={uid:q.user._id,name,fmt,lang:['ar','fr','both'].includes(b.lang)?b.lang:'both',data,createdAt:new Date()},r=await col('studio_fonts').insertOne(d);s.json({id:String(r.insertedId),name,fmt,lang:d.lang})}));
+app.delete('/api/studio/fonts/:id',T,wrap(async(q,s)=>{const id=oid(q.params.id);if(!id)return bad(s,'معرّف غير صالح');const r=await col('studio_fonts').deleteOne({_id:id,uid:q.user._id});if(!r.deletedCount)return s.status(404).json({error:'الخط غير موجود'});s.json({ok:1})}));
+
+
+// قوالب الترويسات: لكل أستاذ قوالبه، وقالب افتراضي مستقل لكل نوع (امتحان/سلسلة/تمرين). النموذج JSON قابل للتعديل (وليس صورة).
+const tplOut=x=>({id:String(x._id),kind:x.kind,name:x.name,isDefault:!!x.isDefault,model:x.model,updatedAt:x.updatedAt});
+app.get('/api/studio/templates',T,wrap(async(q,s)=>{const f={uid:q.user._id};if(ST_KINDS.includes(q.query.kind))f.kind=q.query.kind;const l=await col('studio_templates').find(f).sort({updatedAt:-1}).limit(200).toArray();s.json({list:l.map(tplOut)})}));
+app.post('/api/studio/templates',T,wrap(async(q,s)=>{const b=q.body||{};if(!ST_KINDS.includes(b.kind))return bad(s,'نوع غير صالح');if(!b.model||typeof b.model!=='object'||stSize(b.model)>7e5)return bad(s,'نموذج الترويسة غير صالح أو كبير جداً');
+ if(await col('studio_templates').countDocuments({uid:q.user._id})>=100)return bad(s,'بلغت الحد الأقصى للقوالب (100)');
+ const d={uid:q.user._id,kind:b.kind,name:cs(b.name,80)||'قالب',model:b.model,isDefault:false,updatedAt:new Date()},r=await col('studio_templates').insertOne(d);s.json({template:tplOut({...d,_id:r.insertedId})})}));
+app.put('/api/studio/templates/:id',T,wrap(async(q,s)=>{const id=oid(q.params.id);if(!id)return bad(s,'معرّف غير صالح');const b=q.body||{},set={updatedAt:new Date()};
+ if(b.name!=null)set.name=cs(b.name,80)||'قالب';if(b.model!=null){if(typeof b.model!=='object'||stSize(b.model)>7e5)return bad(s,'نموذج الترويسة غير صالح أو كبير جداً');set.model=b.model}
+ const x=await col('studio_templates').findOne({_id:id,uid:q.user._id});if(!x)return s.status(404).json({error:'القالب غير موجود'});
+ if(b.isDefault===true){await col('studio_templates').updateOne({uid:q.user._id,kind:x.kind,isDefault:true},{$set:{isDefault:false}});set.isDefault=true}else if(b.isDefault===false)set.isDefault=false;
+ await col('studio_templates').updateOne({_id:id,uid:q.user._id},{$set:set});s.json({template:tplOut({...x,...set})})}));
+app.delete('/api/studio/templates/:id',T,wrap(async(q,s)=>{const id=oid(q.params.id);if(!id)return bad(s,'معرّف غير صالح');const r=await col('studio_templates').deleteOne({_id:id,uid:q.user._id});if(!r.deletedCount)return s.status(404).json({error:'القالب غير موجود'});s.json({ok:1})}));
+
 app.get('/healthz',(q,s)=>s.type('text').send('ok'));  // نقطة فحص خفيفة للإبقاء على الخدمة مستيقظة
 app.use(express.static(path.join(__dirname,'public')));
 app.use('/api',(q,s)=>s.status(404).json({error:'غير موجود'}));
@@ -121,6 +175,7 @@ app.use('/api',(q,s)=>s.status(404).json({error:'غير موجود'}));
  await col('cj_schedules').createIndex({uid:1,season:1,start:1});
  await col('cj_lessons').createIndex({uid:1,season:1,date:1,slot:1},{unique:true});await col('cj_lessons').createIndex({uid:1,season:1,section:1});
  await col('cj_settings').createIndex({uid:1,season:1},{unique:true});
+ await col('studio_docs').createIndex({uid:1,updatedAt:-1});await col('studio_fonts').createIndex({uid:1});await col('studio_templates').createIndex({uid:1,kind:1});
  if(ADMIN_PASSWORD&&!(await col('users').findOne({role:'admin'}))){await col('users').insertOne({username:ADMIN_USER.toLowerCase(),hash:await bcrypt.hash(ADMIN_PASSWORD,10),name:'الإدارة',role:'admin',active:true,createdAt:new Date()});console.log('تم إنشاء حساب الإدارة')}
  app.listen(PORT,()=>{console.log('يعمل على المنفذ '+PORT);keepAlive()})})().catch(e=>{console.error(e);process.exit(1)});
 

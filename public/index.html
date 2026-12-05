@@ -199,13 +199,14 @@ main{width:100%;flex:1 0 auto}
 </style>
 </head>
 <body>
-<header class="top"><b>دفتر التنقيط</b><span id="hs"></span><small id="sv" style="opacity:.8"></small><button class="g" onclick="home()">الرئيسية</button><button class="g" onclick="cjGo()">الدفتر اليومي</button><button id="ab" class="g hid" onclick="adminView()">الإدارة</button><button class="g" onclick="uiOpen()">المظهر</button><button class="g" onclick="logout()">خروج</button></header>
+<header class="top"><b>دفتر التنقيط</b><span id="hs"></span><small id="sv" style="opacity:.8"></small><button class="g" onclick="home()">الرئيسية</button><button class="g" onclick="cjGo()">الدفتر اليومي</button><button class="g" onclick="stGo()">الاستوديو</button><button id="ab" class="g hid" onclick="adminView()">الإدارة</button><button class="g" onclick="uiOpen()">المظهر</button><button class="g" onclick="logout()">خروج</button></header>
 <main id="app"></main>
 <footer id="ft" class="noprint"><i>✦</i><span>من تصميم الأستاذ <b>قرفي عفيف</b></span><i>✦</i></footer>
 <script src="journal.js?v=1"></script>
+<script src="studio/studio.js?v=3"></script>
 <script>
 const K='dtq1',$=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,9),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let S=null;const DEF=()=>({p:{season:'2026/2027',term:'1',type:'متوسطة'},cl:[]});let cur=null,sub=null,fs='',ft='',sa=0,nsOn=false,cjOn=false;
+let S=null;const DEF=()=>({p:{season:'2026/2027',term:'1',type:'متوسطة'},cl:[]});let cur=null,sub=null,fs='',ft='',sa=0,nsOn=false,cjOn=false,stOn=false;
 let TK=localStorage.getItem('dtk'),ME=null,VER=0,tm=0,busy=false,again=false;
 const sv=x=>{const e=$('#sv');if(e)e.textContent=x};
 async function api(p,m='GET',b){const r=await fetch('/api'+p,{method:m,keepalive:m=='PUT',headers:{'Content-Type':'application/json',...(TK?{Authorization:'Bearer '+TK}:{})},body:b?JSON.stringify(b):undefined});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||'خطأ في الاتصال'),{status:r.status});return j}
@@ -213,8 +214,8 @@ const save=()=>{if(nsOn)nsLive();if(!ME||ME.role!='teacher')return;sv('جارٍ 
 async function push(){tm=0;if(busy){again=true;return}busy=true;try{const r=await api('/data','PUT',{state:S,ver:VER});VER=r.ver;sv('تم الحفظ ✓')}catch(e){sv('فشل الحفظ');if(e.status==409||e.status==401){alert(e.message);location.reload()}else setTimeout(push,4000)}busy=false;if(again){again=false;push()}}
 addEventListener('visibilitychange',()=>{if(document.hidden&&tm){clearTimeout(tm);push()}});
 const TN={1:'الأول',2:'الثاني',3:'الثالث'};
-function home(){cur=null;nsOn=false;cjOn=false;render()}
-function render(){$('#app').style.maxWidth=(cur&&nsOn&&!(ME&&ME.role=='admin'))?'1900px':'';if(ME&&ME.role=='admin')return adminView();if(cjOn&&window.cjView)return cjView();$('#hs').textContent=S.p.name?('الأستاذ: '+S.p.name):'';cur?(nsOn?nsView():classView()):homeView()}
+function home(){cur=null;nsOn=false;cjOn=false;stOn=false;if(window.stLeave)stLeave();render()}
+function render(){$('#app').style.maxWidth=(cur&&nsOn&&!(ME&&ME.role=='admin'))?'1900px':'';if(ME&&ME.role=='admin')return adminView();if(cjOn&&window.cjView)return cjView();if(stOn&&window.stView)return stView();$('#hs').textContent=S.p.name?('الأستاذ: '+S.p.name):'';cur?(nsOn?nsView():classView()):homeView()}
 function homeView(){
 const p=S.p,seasons=[...new Set(S.cl.map(c=>c.season))],f=S.cl.filter(c=>(!fs||c.season==fs)&&(!ft||c.term==ft)&&(!!c.ar==!!sa));
 $('#app').innerHTML=(window.modNav?modNav('tq'):'')+`<div class="card"><h2>بيانات الأستاذ</h2><div class="row">
@@ -421,7 +422,7 @@ cs.forEach((c,j)=>{const v=num(x[3+j]);if(v!=null&&v<=c.max&&String(v)!=String(m
 if(!ch.length)return alert('لا توجد تغييرات (تأكد أن عمود المعرف غير معدّل).');if(confirm(`تحديث ${ch.reduce((a,x)=>a+x[2],0)} علامة لـ ${ch.length} تلميذ؟ مثال: ${ch[0][0].ln} ${ch[0][0].fn}`)){ch.forEach(([s,nm])=>b.m[s.id]={...b.m[s.id],...nm,c:nm.c});save();render()}});i.value=''}
 function loginView(){$('#hs').textContent='';sv('');$('#ab').classList.add('hid');$('#app').innerHTML=`<div class="card" style="max-width:420px;margin:40px auto"><h2>تسجيل الدخول</h2><div class="row"><input id="lu" placeholder="اسم المستخدم" autocomplete="username"><input id="lp" type="password" placeholder="كلمة المرور" autocomplete="current-password" onkeydown="if(event.key=='Enter')login()"><button class="fit" onclick="login()">دخول</button></div><p id="le" style="color:#d33"></p></div>`}
 async function login(){try{const r=await api('/login','POST',{username:$('#lu').value,password:$('#lp').value});TK=r.token;localStorage.setItem('dtk',TK);boot()}catch(e){$('#le').textContent=e.message}}
-async function logout(){if(tm)await push();localStorage.removeItem('dtk');TK=null;ME=null;S=null;cur=null;cjOn=false;loginView()}
+async function logout(){if(tm)await push();localStorage.removeItem('dtk');TK=null;ME=null;S=null;cur=null;cjOn=false;stOn=false;if(window.stLeave)stLeave();loginView()}
 async function boot(){if(!TK)return loginView();try{ME=(await api('/me')).user}catch(e){return logout()}
 $('#ab').classList.toggle('hid',ME.role!='admin');$('#hs').textContent=ME.name||ME.username;if(ME.role=='admin')return adminView();
 try{const d=await api('/data');S=d.state||null;VER=d.ver||0;if(!S){let o=null;try{o=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
