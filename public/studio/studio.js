@@ -64,8 +64,8 @@ const MODS = ['studio.bundle.js', 'layout.js', 'header.js', 'pages.js', 'geo.js'
 function loadCore() {
   if (window.StudioCore && window.StudioLayout && window.StudioPages && window.StudioDesign) return Promise.resolve();
   if (corePromise) return corePromise;
-  for (const href of ['/studio/mathlive-static.css?v=5', '/studio/studio.css?v=5']) { if (!document.querySelector(`link[href="${href}"]`)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); } }
-  corePromise = (async () => { for (const m of MODS) { if (m === 'studio.bundle.js' || !window.StudioCore) await loadScript('/studio/' + m + '?v=5'); else await loadScript('/studio/' + m + '?v=5').catch(() => {}); } })().catch(e => { corePromise = null; throw e; });
+  for (const href of ['/studio/mathlive-static.css?v=6', '/studio/studio.css?v=6']) { if (!document.querySelector(`link[href="${href}"]`)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); } }
+  corePromise = (async () => { for (const m of MODS) { if (m === 'studio.bundle.js' || !window.StudioCore) await loadScript('/studio/' + m + '?v=6'); else await loadScript('/studio/' + m + '?v=6').catch(() => {}); } })().catch(e => { corePromise = null; throw e; });
   return corePromise;
 }
 
@@ -687,7 +687,7 @@ async function refreshLive(boxSel, prevId, maxH) {
 
 function drawPageTab() {
   const L = LYT(), PG = window.StudioPages, el = $q('#stpl'), S = ED.set, p = S.page, th = S.theme, ex = S.ex, ls = p.orient === 'landscape', dir = S.dir;
-  ED.open = ED.open || new Set(['live']);
+  ED.open = ED.open || new Set(['page']);
   el.className = 'st-dsg';
   const sec = (id, title, body) => `<details class="st-sec" data-s="${id}" ${ED.open.has(id) ? 'open' : ''}><summary>${title}</summary><div class="st-sb">${body}</div></details>`;
   const nv = v => (v == null ? '' : v);
@@ -698,7 +698,7 @@ function drawPageTab() {
   const SIZES = [['A4', 'A4'], ['A3', 'A3'], ['A5', 'A5'], ['Letter', 'Letter'], ['custom', 'مخصص']];
   const d = currentDesign(), prevName = LV.prev ? (L.PAGE_TPL.find(t => t.id === LV.prev) || {}).name : '';
 
-  const live = `<div class="st-lvp"><div class="st-lvh"><span id="lvt">المعاينة المباشرة</span><button class="st-b" data-act="full">معاينة كاملة</button></div>${LV.prev ? `<div class="st-lvn">معاينة تصميم «${h(prevName)}» — لم يُعتمد بعد <button class="st-b prim" data-act="tpl-ok">اعتماد</button><button class="st-b" data-act="tpl-no">إلغاء</button></div>` : ''}<div class="st-lvb" id="lvb"></div></div>`;
+  const live = '';   // المعاينة المباشرة أُزيلت من اللوحة؛ المعاينة الكاملة من زر «معاينة الصفحات» والقوالب من نافذة «تصاميم الصفحات»
 
 
   const page = `<div class="st-pgg">${fS('page.size', 'الحجم', SIZES, p.size, 1)}${fS('page.orient', 'الاتجاه', [['portrait', 'عمودي'], ['landscape', 'أفقي']], p.orient, 1)}${p.size === 'custom' ? fN('page.w', 'العرض mm', p.w, 60, 1000) + fN('page.h', 'الارتفاع mm', p.h, 60, 1500) : ''}${fS('page.hdr', 'الترويسة', [['first', 'الصفحة الأولى'], ['all', 'كل الصفحات'], ['none', 'بدون']], p.hdr)}</div>
@@ -784,7 +784,6 @@ function drawPageTab() {
   };
   // «لكل الجهات»: يطبّق القيمة على الجهات الأربع
   $$('[data-all]', el).forEach(i => { i.oninput = () => { if (i.value === '') return; const v = +i.value; if (!isFinite(v)) return; L.SIDES.forEach(s => setPath(ED.set, `page.border.${s}.${i.dataset.all}`, v)); after('page.border', false); $$(`[data-k$=".${i.dataset.all}"]`, el).forEach(x => { if (/^page\.border\.[trbl]\./.test(x.dataset.k)) x.value = v; }); }; i.onchange = null; });
-  refreshLive();
 }
 
 /* نافذة «تصاميم الصفحات»: بطاقات مصغّرة + معاينة حيّة على صفحتك؛ الاختيار يطبّق التصميم ويغلق النافذة.
