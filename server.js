@@ -168,7 +168,7 @@ app.put('/api/studio/templates/:id',T,wrap(async(q,s)=>{const id=oid(q.params.id
 app.delete('/api/studio/templates/:id',T,wrap(async(q,s)=>{const id=oid(q.params.id);if(!id)return bad(s,'معرّف غير صالح');const r=await col('studio_templates').deleteOne({_id:id,uid:q.user._id});if(!r.deletedCount)return s.status(404).json({error:'القالب غير موجود'});s.json({ok:1})}));
 
 app.get('/healthz',(q,s)=>s.type('text').send('ok'));  // نقطة فحص خفيفة للإبقاء على الخدمة مستيقظة
-app.use(express.static(path.join(__dirname,'public')));
+app.use(express.static(path.join(__dirname,'public'),{setHeaders:(r,f)=>{if(/\.(js|css|html)$/.test(f))r.setHeader('Cache-Control','no-cache')}}));   // يتحقق المتصفح من التحديث في كل مرة (ETag) فلا تبقى نسخ قديمة من الاستوديو
 app.use('/api',(q,s)=>s.status(404).json({error:'غير موجود'}));
 (async()=>{const cl=await new MongoClient(MONGODB_URI).connect();db=cl.db(DB_NAME);
  await col('users').createIndex({username:1},{unique:true});await col('snapshots').createIndex({uid:1,at:-1});

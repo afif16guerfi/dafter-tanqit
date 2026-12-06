@@ -64,8 +64,8 @@ const MODS = ['studio.bundle.js', 'layout.js', 'header.js', 'pages.js', 'geo.js'
 function loadCore() {
   if (window.StudioCore && window.StudioLayout && window.StudioPages && window.StudioDesign) return Promise.resolve();
   if (corePromise) return corePromise;
-  for (const href of ['/studio/mathlive-static.css?v=4', '/studio/studio.css?v=4']) { if (!document.querySelector(`link[href="${href}"]`)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); } }
-  corePromise = (async () => { for (const m of MODS) { if (m === 'studio.bundle.js' || !window.StudioCore) await loadScript('/studio/' + m + '?v=4'); else await loadScript('/studio/' + m + '?v=4').catch(() => {}); } })().catch(e => { corePromise = null; throw e; });
+  for (const href of ['/studio/mathlive-static.css?v=5', '/studio/studio.css?v=5']) { if (!document.querySelector(`link[href="${href}"]`)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); } }
+  corePromise = (async () => { for (const m of MODS) { if (m === 'studio.bundle.js' || !window.StudioCore) await loadScript('/studio/' + m + '?v=5'); else await loadScript('/studio/' + m + '?v=5').catch(() => {}); } })().catch(e => { corePromise = null; throw e; });
   return corePromise;
 }
 
