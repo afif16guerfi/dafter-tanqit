@@ -60,12 +60,12 @@ const useFont = n => { if (UP.has(n)) loadUploaded(n); else loadFont(n); };
 /* ---------- تحميل حزمة المحرر عند الحاجة ---------- */
 let corePromise = null;
 const loadScript = src => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = () => no(new Error('تعذّر تحميل ' + src.split('/').pop().split('?')[0])); document.head.appendChild(e); });
-const MODS = ['studio.bundle.js', 'layout.js', 'header.js', 'pages.js', 'geo.js', 'vt.js', 'design.js'];
+const MODS = ['studio.bundle.js', 'layout.js', 'header.js', 'pages.js', 'floatbox.js', 'geo.js', 'vt.js', 'design.js'];
 function loadCore() {
-  if (window.StudioCore && window.StudioLayout && window.StudioPages && window.StudioDesign) return Promise.resolve();
+  if (window.StudioCore && window.StudioLayout && window.StudioPages && window.StudioFloat && window.StudioDesign) return Promise.resolve();
   if (corePromise) return corePromise;
-  for (const href of ['/studio/mathlive-static.css?v=6', '/studio/studio.css?v=6']) { if (!document.querySelector(`link[href="${href}"]`)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); } }
-  corePromise = (async () => { for (const m of MODS) { if (m === 'studio.bundle.js' || !window.StudioCore) await loadScript('/studio/' + m + '?v=6'); else await loadScript('/studio/' + m + '?v=6').catch(() => {}); } })().catch(e => { corePromise = null; throw e; });
+  for (const href of ['/studio/mathlive-static.css?v=7', '/studio/studio.css?v=7']) { if (!document.querySelector(`link[href="${href}"]`)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); } }
+  corePromise = (async () => { for (const m of MODS) { if (m === 'studio.bundle.js' || !window.StudioCore) await loadScript('/studio/' + m + '?v=7'); else await loadScript('/studio/' + m + '?v=7').catch(() => {}); } })().catch(e => { corePromise = null; throw e; });
   return corePromise;
 }
 
@@ -264,7 +264,7 @@ function tbHTML() {
     g(b('right', '⇥', 'محاذاة لليمين') + b('center', '↔', 'توسيط') + b('left', '⇤', 'محاذاة لليسار') + b('justify', '☰', 'ضبط') + b('rtl', 'RTL', 'اتجاه الفقرة: من اليمين إلى اليسار') + b('ltr', 'LTR', 'اتجاه الفقرة: من اليسار إلى اليمين') + b('adir', 'Auto', 'اتجاه تلقائي حسب أول حرف')) +
     g(b('ul', '•≡', 'قائمة نقطية') + b('ol', '1≡', 'قائمة مرقمة') + b('indp', '⇥', 'زيادة المسافة البادئة') + b('indm', '⇤', 'إنقاص المسافة البادئة') + b('spc', '↕', 'التباعد بين الأسطر والفقرات')) +
     g(b('table', '▦', 'الجداول')) +
-    g(`<button class="st-b prim" data-c="ex" title="إضافة تمرين جديد">＋ تمرين</button><button class="st-b" data-c="img" title="إدراج صورة (PNG, JPG, SVG)">🖼 صورة</button><button class="st-b" data-c="fig" title="رسم شكل هندسي">△ شكل</button><button class="st-b" data-c="tbx" title="مربع نص">▭ مربع نص</button><button class="st-b" data-c="vt" title="جدول إشارات أو تغيرات">⊞ إشارات/تغيرات</button><button class="st-b" data-c="pgb" title="فاصل صفحة">⤓ صفحة</button><button class="st-b" data-c="colb" title="فاصل عمود">⫴ عمود</button>`) +
+    g(`<button class="st-b prim" data-c="ex" title="إضافة تمرين جديد">＋ تمرين</button><button class="st-b" data-c="img" title="إدراج صورة (PNG, JPG, SVG)">🖼 صورة</button><button class="st-b" data-c="fig" title="رسم شكل هندسي">△ شكل</button><button class="st-b" data-c="tbx" title="مربع نص داخل تدفق المحتوى">▭ مربع نص</button><button class="st-b" data-c="fbx" title="مربع نص حر عائم: يوضع ويُسحب ويُدوَّر في أي مكان من الصفحة">⬚ مربع نص حر</button><button class="st-b" data-c="vt" title="جدول إشارات أو تغيرات">⊞ إشارات/تغيرات</button><button class="st-b" data-c="pgb" title="فاصل صفحة">⤓ صفحة</button><button class="st-b" data-c="colb" title="فاصل عمود">⫴ عمود</button>`) +
     g(`<button class="st-b prim" data-c="mi" title="إدراج معادلة داخل النص (Alt+=)">∑ معادلة</button><button class="st-b" data-c="mb" title="معادلة مستقلة في سطر خاص">∑ مستقلة</button><button class="st-b" data-c="tex" title="إدراج من LaTeX">LaTeX</button><button class="st-b" data-c="pal" id="stpb" title="لوحة المعادلات والرموز">لوحة الرموز</button>`) +
     g(`<input type="range" id="stzm" min="40" max="160" value="100" title="التكبير" style="width:80px"><span class="st-muted" id="stzv">100%</span><button class="st-b" data-c="set" title="إعدادات الوثيقة">⚙ إعدادات</button><button class="st-b" data-c="fm" title="إدارة الخطوط">الخطوط</button>`);
 }
@@ -299,7 +299,14 @@ function mountEditor(doc, content, restored) {
     content: content.doc || undefined, dir: set.dir,
     onUpdate: () => { touch(); if (ED && ED.tab === 'ex') drawSideSoon(); }, onTransaction: () => syncTb(), onSelection: () => { syncTb(); if (ED && ED.tab === 'pr') { const t = selTarget(), k = t ? t.node.type.name + '@' + t.pos : ''; if (k !== ED.propKey) { ED.propKey = k; drawSideSoon(); } } },
   });
-  const pm = $q('#stmt .ProseMirror'); if (pm) pm.setAttribute('data-ph', 'اكتب هنا…');
+  const pm = $q('#stmt .ProseMirror'); if (pm) { pm.setAttribute('data-ph', 'اكتب هنا…'); pm.addEventListener('focus', () => { ED.act = null; syncTb(); }); }
+  // مربعات النص الحرة (عائمة، مستقلة عن التمارين والأعمدة)
+  ED.fb = window.StudioFloat.mount({
+    sheet: $q('#stsh'), boxes: content.boxes || [], dims: () => window.StudioPages.dims(ED.set.page), dir: () => ED.set.dir, scroller: () => $q('#stwk'),
+    touch, syncTb, setActive: e => { ED.act = e; },
+    onSelect: it => { if (it) { ED.panel = true; $q('#stsd').classList.remove('hid'); ED.tab = 'fb'; } else if (ED.tab === 'fb') ED.tab = 'sym'; drawSide(); },
+    onChange: () => { if (ED.tab === 'fb') ED.fb.sync($q('#stpl')); },
+  });
   applyDocStyle();   // الأعمدة والاتجاه بعد وجود عنصر المحرر
   wire(); drawSide(); syncTb(); setStatus(restored ? 'dirty' : 'saved');
   if (!ED.header) { window.StudioHeader.defaultFor(doc.kind).then(m => { if (!ED) return; ED.header = m; drawHeaderView(); touch(); }).catch(() => { ED.header = window.StudioHeader.defaultModel(doc.kind); drawHeaderView(); }); } else drawHeaderView();
@@ -317,6 +324,7 @@ function applyDocStyle() {
   if (window.StudioLayout) { window.StudioLayout.decorateSheet(sh, p, s.theme); sh.classList.toggle('st-keepex', !s.ex || s.ex.keep !== false); }   // حدود الصفحة ولون الورقة تظهر مباشرة أثناء التحرير
   const pm = $q('#stmt .ProseMirror'); if (pm) { pm.setAttribute('dir', s.dir || 'rtl'); pm.style.columnCount = p.cols > 1 ? p.cols : 'auto'; pm.style.columnGap = p.gap + 'mm'; pm.style.columnRule = p.rule ? '1px solid #888' : 'none'; }
   $q('#sthdr').setAttribute('dir', s.dir || 'rtl');
+  if (ED.fb) ED.fb.relayout();
 }
 function drawHeaderView() {
   const hv = $q('#sthdr'); if (!hv || !ED.header) return;
@@ -324,8 +332,8 @@ function drawHeaderView() {
   hv.innerHTML = window.StudioHeader.renderHeader(ED.header, { kind: ED.kind, title: ED.title, meta: ED.meta });
 }
 function fitZoom() { const wk = $q('#stwk'), sh = $q('#stsh'); if (!wk || !sh) return; const k = Math.min(1, (wk.clientWidth - 12) / sh.offsetWidth); if (k < 1) { sh.style.zoom = k; $q('#stzm').value = Math.round(k * 100); $q('#stzv').textContent = Math.round(k * 100) + '%'; } }
-const build = () => (ED.mode === 'free' ? { v: 2, settings: ED.set, design: ED.dz.toJSON() } : { v: 2, settings: ED.set, header: ED.header, doc: ED.ed.getJSON() });
-const destroyEd = E => { try { if (E.dz) E.dz.destroy(); } catch (e) { /* */ } try { E.ed.destroy(); } catch (e) { /* */ } };
+const build = () => (ED.mode === 'free' ? { v: 2, settings: ED.set, design: ED.dz.toJSON() } : { v: 2, settings: ED.set, header: ED.header, doc: ED.ed.getJSON(), boxes: ED.fb ? ED.fb.toJSON() : [] });
+const destroyEd = E => { try { if (E.dz) E.dz.destroy(); } catch (e) { /* */ } try { if (E.fb) E.fb.destroy(); } catch (e) { /* */ } try { E.ed.destroy(); } catch (e) { /* */ } };
 function setStatus(k, extra) {
   const e = $q('#stss'); if (!e) return; e.className = 'st-ss';
   const T = { saved: ['✓ تم الحفظ ' + (extra || ''), 'ok'], saving: ['جارٍ الحفظ…', ''], dirty: ['تعديلات غير محفوظة', ''], offline: ['تعذّر الحفظ — نسخة محفوظة على جهازك، سأعيد المحاولة', 'er'], conflict: ['تعارض: عُدّل العمل في مكان آخر', 'er'] }[k];
@@ -372,7 +380,7 @@ async function closeEditor(silent) {
 
 /* ---------- ربط الشريط ---------- */
 function wire() {
-  const E = ED, ed = () => E.ed, root = $q('.st-ed');
+  const E = ED, ed = () => AE(), root = $q('.st-ed');
   const ch = () => { const c = ed().chain().focus(); return E.mode === 'free' && E.dz && !E.dz.isEditing() && E.dz.selectedTextEditor() === ed() ? c.selectAll() : c; };   // نص محدد غير قيد التحرير: التنسيق على كامله
   const sizeNow = () => parseFloat((ed().getAttributes('textStyle').fontSize || '').replace('pt', '')) || E.set.size;
   const setSize = n => ch().setFontSize(Math.max(6, Math.min(120, Math.round(n * 2) / 2)) + 'pt').run();
@@ -391,11 +399,12 @@ function wire() {
     mi: () => window.StudioCore.insertMath(target(), '', false), mb: () => window.StudioCore.insertMath(target(), '', true),
     tex: () => texDialog(), pal: () => { E.panel = !E.panel; $q('#stsd').classList.toggle('hid', !E.panel); syncTb(); },
     font: e => fontPop(e), spc: e => spcPop(e), table: e => tablePop(e), set: () => settingsDialog(), fm: () => fontManager(),
-    ex: () => { const L = window.StudioCore.exList(ed()), cur = exIndexAtSel(); window.StudioCore.addExercise(ed(), cur >= 0 ? cur : (L.length ? L.length - 1 : null)); ED.tab = 'ex'; drawSide(); },
+    ex: () => { const L = window.StudioCore.exList(E.ed), cur = exIndexAtSel(); window.StudioCore.addExercise(E.ed, cur >= 0 ? cur : (L.length ? L.length - 1 : null)); ED.tab = 'ex'; drawSide(); },
     img: () => (E.mode === 'free' ? E.dz.addImg() : pickImage()), fig: () => (E.mode === 'free' ? E.dz.addFig() : editFigure(null)),
     tbx: () => (E.mode === 'free' ? E.dz.addText() : ch().insertContent({ type: 'textBox', content: [{ type: 'paragraph' }] }).run()),
     pgb: () => ch().insertContent({ type: 'pageBreak' }).run(), colb: () => ch().insertContent({ type: 'columnBreak' }).run(),
     vt: () => editVT(null), tpls: () => tplModal(),
+    fbx: () => (E.mode === 'free' ? E.dz.addText() : E.fb.add()),
     hdr: () => (E.mode === 'free' ? E.dz.addHdr() : headerDialog()), prev: () => (E.mode === 'free' ? togglePreviewFree() : openPreview()), exp: () => (E.mode === 'free' ? exportFree() : exportDialog()),
   };
   root.addEventListener('mousedown', e => { const b = e.target.closest('.st-b,.st-pb'); if (b && !e.target.closest('input,select,label')) e.preventDefault(); });
@@ -415,8 +424,9 @@ function wire() {
   });
   $q('#stpl').addEventListener('click', e => { const b = e.target.closest('.st-pb'); if (!b) return; window.StudioCore.insertMath(target(), b.dataset.l, !!(e.shiftKey)); });
 }
+const AE = () => (ED && ED.act && !ED.act.isDestroyed ? ED.act : ED && ED.ed);   // محرر النص النشط: مربع نص حر قيد التحرير أو المحرر الرئيسي
 function syncTb() {
-  if (!ED || !ED.ed || !$q('#sttb')) return; const ed = ED.ed;
+  if (!ED || !ED.ed || !$q('#sttb')) return; const ed = AE();
   const A = { bold: 'bold', italic: 'italic', underline: 'underline', strike: 'strike', sub: 'subscript', sup: 'superscript', ul: 'bulletList', ol: 'orderedList' };
   for (const k in A) { const b = $q(`[data-c=${k}]`); if (b) b.classList.toggle('on', ed.isActive(A[k])); }
   for (const a of ['right', 'center', 'left', 'justify']) { const b = $q(`[data-c=${a}]`); if (b) b.classList.toggle('on', ed.isActive({ textAlign: a })); }
@@ -441,7 +451,7 @@ function drawPal() {
 
 /* ---------- LaTeX → معادلة ---------- */
 function texDialog() {
-  const ed = ED.ed, sel = ed.state.selection, node = sel.node && /^math/.test(sel.node.type.name) ? sel.node : null;
+  const ed = AE(), sel = ed.state.selection, node = sel.node && /^math/.test(sel.node.type.name) ? sel.node : null;
   modal(`<h3>إدراج معادلة من LaTeX</h3><textarea class="st-in st-ta" id="stta" placeholder="\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}">${h(node ? node.attrs.latex : '')}</textarea><p class="st-muted">المعاينة (تُدرج معادلة قابلة للتحرير البصري وليست صورة):</p><div class="st-prev" id="stpv"></div><div class="st-pr"><label><input type="radio" name="stm" value="i" ${node && node.type.name === 'mathBlock' ? '' : 'checked'}> داخل النص</label><label><input type="radio" name="stm" value="b" ${node && node.type.name === 'mathBlock' ? 'checked' : ''}> معادلة مستقلة</label></div><div class="st-ft"><button class="st-b" data-x>إلغاء</button><button class="st-b prim" data-o>${node ? 'تحديث' : 'إدراج'}</button></div>`, (m, close) => {
     const ta = $q('#stta', m), pv = $q('#stpv', m), draw = () => { try { pv.innerHTML = ta.value.trim() ? window.StudioCore.latexToMarkup(ta.value, false) : '<span class="st-muted">…</span>'; } catch (e) { pv.textContent = 'صيغة غير صالحة'; } };
     ta.oninput = draw; draw(); $q('[data-x]', m).onclick = close;
@@ -478,7 +488,7 @@ function fontPop(anchor) {
   });
 }
 function spcPop(anchor) {
-  const ed = ED.ed, pa = ed.getAttributes(ed.isActive('heading') ? 'heading' : 'paragraph');
+  const ed = AE(), pa = ed.getAttributes(ed.isActive('heading') ? 'heading' : 'paragraph');
   pop(anchor, `<h4>الفقرات والتباعد</h4><div class="st-pr"><label>تباعد الأسطر</label><select class="st-sel" id="splh"><option value="">افتراضي</option>${['1', '1.15', '1.3', '1.5', '1.8', '2', '2.5'].map(v => `<option ${pa.lh === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
    <div class="st-pr"><label>قبل الفقرة (px)</label><input class="st-in" id="spb" type="number" min="0" max="200" style="width:5rem" value="${parseFloat(pa.spaceBefore) || 0}"></div><div class="st-pr"><label>بعد الفقرة (px)</label><input class="st-in" id="spa" type="number" min="0" max="200" style="width:5rem" value="${parseFloat(pa.spaceAfter) || 0}"></div>
    <div class="st-pr"><label>إزاحة (cm)</label><input class="st-in" id="spi" type="number" min="0" max="15" step="0.5" style="width:5rem" value="${parseFloat(pa.indent) || 0}"></div><div class="st-ft"><button class="st-b prim" id="spok">تطبيق</button></div>`, p => {
@@ -489,7 +499,7 @@ function spcPop(anchor) {
   });
 }
 function tablePop(anchor) {
-  const ed = ED.ed, inT = ed.isActive('table');
+  const ed = AE(), inT = ed.isActive('table');
   const bt = (c, t, dis) => `<button class="st-b" data-t="${c}" ${dis && !inT ? 'disabled' : ''}>${t}</button>`;
   pop(anchor, `<h4>إدراج جدول</h4><div class="st-pr"><label>الصفوف</label><input class="st-in" id="tr" type="number" min="1" max="30" value="3" style="width:4.5rem"><label style="min-width:auto">الأعمدة</label><input class="st-in" id="tc" type="number" min="1" max="12" value="3" style="width:4.5rem"><button class="st-b prim" data-t="ins">إدراج</button></div>
    <h4>تعديل الجدول</h4><div class="st-pr">${bt('rb', 'صف قبل', 1)}${bt('ra', 'صف بعد', 1)}${bt('rd', 'حذف الصف', 1)}</div><div class="st-pr">${bt('cb', 'عمود قبل', 1)}${bt('ca', 'عمود بعد', 1)}${bt('cd', 'حذف العمود', 1)}</div><div class="st-pr">${bt('mg', 'دمج الخلايا', 1)}${bt('sp', 'تقسيم الخلية', 1)}${bt('hr', 'صف عناوين', 1)}${bt('td', 'حذف الجدول', 1)}</div>
@@ -560,12 +570,12 @@ let sideT = 0;
 const drawSideSoon = () => { clearTimeout(sideT); sideT = setTimeout(() => ED && drawSide(), 160); };
 function drawSide() {
   if (ED.mode === 'free') return drawSideFree();
-  const T = [['sym', 'الرموز'], ['ex', 'التمارين'], ['pr', 'الخصائص'], ['pg', 'التصميم']];
+  const T = [['sym', 'الرموز'], ['ex', 'التمارين'], ['pr', 'الخصائص'], ['pg', 'التصميم']]; if (ED.fb && ED.fb.selected()) T.push(['fb', 'مربع النص']); else if (ED.tab === 'fb') ED.tab = 'sym';
   $q('#stmain').innerHTML = T.map(([k, n]) => `<button class="st-b ${ED.tab === k ? 'on' : ''}" data-st="${k}">${n}</button>`).join('');
   $$('[data-st]', $q('#stmain')).forEach(b => { b.onmousedown = e => e.preventDefault(); b.onclick = () => { ED.tab = b.dataset.st; drawSide(); }; });
   const sym = ED.tab === 'sym'; $q('#sttabs').style.display = sym ? '' : 'none'; $q('#stpt').style.display = sym ? '' : 'none';
   if (sym) { drawPalTabs(); drawPal(); $q('#stpl').className = 'st-pal'; }
-  else { $q('#stpl').className = 'st-sp'; ({ ex: drawEx, pr: drawProps, pg: drawPageTab })[ED.tab](); if (ED.tab === 'pg') $q('#stpl').className = 'st-dsg'; }
+  else { $q('#stpl').className = 'st-sp'; if (ED.tab === 'fb') ED.fb.panel($q('#stpl')); else ({ ex: drawEx, pr: drawProps, pg: drawPageTab })[ED.tab](); if (ED.tab === 'pg') $q('#stpl').className = 'st-dsg'; }
 }
 function exIndexAtSel() { const ed = ED.ed, $f = ed.state.selection.$from; for (let d = $f.depth; d > 0; d--) if ($f.node(d).type.name === 'exercise') { let i = -1; ed.state.doc.forEach((n, off) => { if (n.type.name === 'exercise' && off <= $f.before(d)) i++; }); return i; } return -1; }
 const EXLABELS = ['تمرين', 'نشاط', 'تطبيق', 'مسألة', 'وضعية إدماجية'];
@@ -677,7 +687,7 @@ async function refreshLive(boxSel, prevId, maxH) {
     const PG = window.StudioPages, d = currentDesign(sel === '#lvb' ? undefined : prevId), pm = $q('#stmt .ProseMirror'); if (!pm) return;
     [ED.set.arFont, ED.set.frFont].forEach(useFont); await document.fonts.ready;
     const header = ED.header && d.page.hdr !== 'none' ? window.StudioHeader.renderHeader(ED.header, { kind: ED.kind, title: ED.title, meta: ED.meta }) : '';
-    const r = await PG.paginate({ dom: pm, set: d.page, header, dir: ED.set.dir, vars: varsFor(d), theme: d.theme, keepEx: d.ex.keep !== false, maxPages: 1 });
+    const r = await PG.paginate({ dom: pm, set: d.page, header, dir: ED.set.dir, vars: varsFor(d), theme: d.theme, keepEx: d.ex.keep !== false, maxPages: 1, boxes: ED.fb ? ED.fb.boxes() : [] });
     if (tok !== (sel === '#lvb' ? LV.tok : LV.tok2) || !$q(sel)) return;
     const pg = r.pages[0]; box.innerHTML = ''; box.appendChild(pg);
     const k = Math.min(1, (box.clientWidth - 14) / (r.W * PG.MM), (maxH || 280) / (r.H * PG.MM)); pg.style.zoom = k;
@@ -867,7 +877,7 @@ async function buildPages(setOv, dz) {
   const set = setOv || ED.set.page, theme = (dz && dz.theme) || ED.set.theme, exs = (dz && dz.ex) || ED.set.ex;
   const header = ED.header && set.hdr !== 'none' ? window.StudioHeader.renderHeader(ED.header, { kind: ED.kind, title: ED.title, meta: ED.meta }) : '';
   [ED.set.arFont, ED.set.frFont].forEach(useFont); await document.fonts.ready;
-  return PG.paginate({ dom: $q('#stmt .ProseMirror'), set, header, dir: ED.set.dir, vars: { ...docVars(), ...window.StudioLayout.layoutVars({ theme, ex: exs }) }, theme, keepEx: exs.keep !== false });
+  return PG.paginate({ dom: $q('#stmt .ProseMirror'), set, header, dir: ED.set.dir, vars: { ...docVars(), ...window.StudioLayout.layoutVars({ theme, ex: exs }) }, theme, keepEx: exs.keep !== false, boxes: ED.fb ? ED.fb.boxes() : [] });
 }
 async function openPreview() {
   const box = $q('.st-ed'); if (!box || $q('.st-pv')) return; toast('جارٍ تجهيز المعاينة…', 'ok', 1200);

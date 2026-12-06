@@ -165,6 +165,14 @@ async function paginate(o) {
     if (al === 'center') f.innerHTML = `<span style="flex:1;text-align:start">${set.footer ? esc(set.footer) : ''}</span><span style="${ltr}position:absolute;left:0;right:0;text-align:center">${esc(num)}</span>`;
     p.appendChild(f);
   });
+    // مربعات النص الحرة: عناصر مطلقة على صفحتها (مستقلة عن الأعمدة والتمارين) فوق المحتوى، بنص ثابت متجه
+  if (o.boxes && o.boxes.length && window.StudioFloat) {
+    o.boxes.forEach(bx => {
+      const it = bx.item, np = pages.length; if (!np || (o.maxPages && it.page > np)) return;
+      const pg = pages[Math.min(Math.max(1, it.page), np) - 1];   // صفحة غير موجودة: يوضع في آخر صفحة بدل أن يضيع
+      pg.appendChild(window.StudioFloat.staticBox(it, bx.dom, clean, dir));
+    });
+  }
   return { pages, W, H, truncated: stopped };
 }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
