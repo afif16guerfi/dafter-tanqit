@@ -195,12 +195,13 @@ const Exercise = Node.create({
   addAttributes() {
     return {
       label: { default: 'تمرين' }, num: { default: '' }, showTitle: { default: true }, stars: { default: 0 },
+      fx: { default: '', rendered: false },   // تجاوزات تنسيق هذا التمرين (JSON) — تُفسَّر في StudioLayout.fxStyle
     };
   },
-  parseHTML() { return [{ tag: 'section.st-ex', getAttrs: e => ({ label: e.getAttribute('data-label') || 'تمرين', num: e.getAttribute('data-num') || '', showTitle: e.getAttribute('data-show') !== '0', stars: +e.getAttribute('data-stars') || 0 }) }]; },
+  parseHTML() { return [{ tag: 'section.st-ex', getAttrs: e => ({ label: e.getAttribute('data-label') || 'تمرين', num: e.getAttribute('data-num') || '', showTitle: e.getAttribute('data-show') !== '0', stars: +e.getAttribute('data-stars') || 0, fx: e.getAttribute('data-fx') || '' }) }]; },
   renderHTML({ node, HTMLAttributes }) {
     const a = node.attrs;
-    return ['section', mergeAttributes(HTMLAttributes, { class: 'st-ex', 'data-label': a.label, 'data-num': a.num, 'data-show': a.showTitle ? '1' : '0', 'data-stars': a.stars }), 0];
+    return ['section', mergeAttributes(HTMLAttributes, { class: 'st-ex', 'data-label': a.label, 'data-num': a.num, 'data-show': a.showTitle ? '1' : '0', 'data-stars': a.stars, 'data-fx': a.fx || null, style: (window.StudioLayout ? window.StudioLayout.fxStyle(a.fx) : '') || null }), 0];
   },
   addProseMirrorPlugins() {
     // الترقيم التلقائي: عنوان كل تمرين يُحسب ويُعرض عبر ::before (data-hd) فيبقى متطابقاً في المعاينة والتصدير

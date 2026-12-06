@@ -60,12 +60,12 @@ const useFont = n => { if (UP.has(n)) loadUploaded(n); else loadFont(n); };
 /* ---------- تحميل حزمة المحرر عند الحاجة ---------- */
 let corePromise = null;
 const loadScript = src => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = () => no(new Error('تعذّر تحميل ' + src.split('/').pop().split('?')[0])); document.head.appendChild(e); });
-const MODS = ['studio.bundle.js', 'header.js', 'pages.js', 'geo.js', 'vt.js', 'design.js'];
+const MODS = ['studio.bundle.js', 'layout.js', 'header.js', 'pages.js', 'geo.js', 'vt.js', 'design.js'];
 function loadCore() {
-  if (window.StudioCore && window.StudioPages && window.StudioDesign) return Promise.resolve();
+  if (window.StudioCore && window.StudioLayout && window.StudioPages && window.StudioDesign) return Promise.resolve();
   if (corePromise) return corePromise;
-  for (const href of ['/studio/mathlive-static.css?v=3', '/studio/studio.css?v=3']) { if (!document.querySelector(`link[href="${href}"]`)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); } }
-  corePromise = (async () => { for (const m of MODS) { if (m === 'studio.bundle.js' || !window.StudioCore) await loadScript('/studio/' + m + '?v=3'); else await loadScript('/studio/' + m + '?v=3').catch(() => {}); } })().catch(e => { corePromise = null; throw e; });
+  for (const href of ['/studio/mathlive-static.css?v=4', '/studio/studio.css?v=4']) { if (!document.querySelector(`link[href="${href}"]`)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); } }
+  corePromise = (async () => { for (const m of MODS) { if (m === 'studio.bundle.js' || !window.StudioCore) await loadScript('/studio/' + m + '?v=4'); else await loadScript('/studio/' + m + '?v=4').catch(() => {}); } })().catch(e => { corePromise = null; throw e; });
   return corePromise;
 }
 
@@ -284,7 +284,7 @@ async function openDoc(id) {
 }
 function mountEditor(doc, content, restored) {
   const set = { dir: PR.dir, arFont: PR.arFont, frFont: PR.frFont, size: PR.size, ...(content.settings || {}) };
-  set.page = window.StudioPages.normPage(set.page);
+  set.page = window.StudioPages.normPage(set.page); set.theme = window.StudioLayout.normTheme(set.theme); set.ex = window.StudioLayout.normEx(set.ex); set.pdf = { size: '', orient: '', margin: '', bw: false, ...(set.pdf || {}) };
   ED = { id: doc.id, kind: doc.kind, title: doc.title, meta: doc.meta, ver: doc.ver, set, header: content.header || null, tab: 'sym', dirty: !!restored, rev: 0, saving: false, tm: 0, ed: null, panel: innerWidth > 900, cat: 0 };
   const usedFonts = new Set([set.arFont, set.frFont]); JSON.stringify([content.doc || {}, content.design || {}], (k, v) => { if (k === 'fontFamily' && v) usedFonts.add(nameOfStack(v)); return v; });
   usedFonts.forEach(useFont);
@@ -308,12 +308,13 @@ function mountEditor(doc, content, restored) {
   ED.ed.commands.focus('end');
   const wk = $q('#stwk'); if (wk) wk.scrollTop = 0;
 }
-function docVars() { const x = ED.set; return { '--st-ar': stackOf(x.arFont), '--st-fr': stackOf(x.frFont), '--st-sz': (x.size || 14) + 'pt' }; }
+function docVars() { const x = ED.set; return { '--st-ar': stackOf(x.arFont), '--st-fr': stackOf(x.frFont), '--st-sz': (x.size || 14) + 'pt', ...(window.StudioLayout ? window.StudioLayout.layoutVars(x) : {}) }; }
 function applyDocStyle() {
   const s = ED.set, sh = $q('#stsh'); if (!sh) return;
   const v = docVars(); for (const k in v) sh.style.setProperty(k, v[k]);
   const p = window.StudioPages.normPage(s.page), [W, H] = window.StudioPages.dims(p);
   sh.style.width = W + 'mm'; sh.style.minHeight = H + 'mm'; sh.style.padding = `${p.m.t}mm ${p.m.r}mm ${p.m.b}mm ${p.m.l}mm`;
+  if (window.StudioLayout) { window.StudioLayout.decorateSheet(sh, p, s.theme); sh.classList.toggle('st-keepex', !s.ex || s.ex.keep !== false); }   // حدود الصفحة ولون الورقة تظهر مباشرة أثناء التحرير
   const pm = $q('#stmt .ProseMirror'); if (pm) { pm.setAttribute('dir', s.dir || 'rtl'); pm.style.columnCount = p.cols > 1 ? p.cols : 'auto'; pm.style.columnGap = p.gap + 'mm'; pm.style.columnRule = p.rule ? '1px solid #888' : 'none'; }
   $q('#sthdr').setAttribute('dir', s.dir || 'rtl');
 }
@@ -559,12 +560,12 @@ let sideT = 0;
 const drawSideSoon = () => { clearTimeout(sideT); sideT = setTimeout(() => ED && drawSide(), 160); };
 function drawSide() {
   if (ED.mode === 'free') return drawSideFree();
-  const T = [['sym', 'الرموز'], ['ex', 'التمارين'], ['pr', 'الخصائص'], ['pg', 'الصفحة']];
+  const T = [['sym', 'الرموز'], ['ex', 'التمارين'], ['pr', 'الخصائص'], ['pg', 'التصميم']];
   $q('#stmain').innerHTML = T.map(([k, n]) => `<button class="st-b ${ED.tab === k ? 'on' : ''}" data-st="${k}">${n}</button>`).join('');
   $$('[data-st]', $q('#stmain')).forEach(b => { b.onmousedown = e => e.preventDefault(); b.onclick = () => { ED.tab = b.dataset.st; drawSide(); }; });
   const sym = ED.tab === 'sym'; $q('#sttabs').style.display = sym ? '' : 'none'; $q('#stpt').style.display = sym ? '' : 'none';
   if (sym) { drawPalTabs(); drawPal(); $q('#stpl').className = 'st-pal'; }
-  else { $q('#stpl').className = 'st-sp'; ({ ex: drawEx, pr: drawProps, pg: drawPageTab })[ED.tab](); }
+  else { $q('#stpl').className = 'st-sp'; ({ ex: drawEx, pr: drawProps, pg: drawPageTab })[ED.tab](); if (ED.tab === 'pg') $q('#stpl').className = 'st-dsg'; }
 }
 function exIndexAtSel() { const ed = ED.ed, $f = ed.state.selection.$from; for (let d = $f.depth; d > 0; d--) if ($f.node(d).type.name === 'exercise') { let i = -1; ed.state.doc.forEach((n, off) => { if (n.type.name === 'exercise' && off <= $f.before(d)) i++; }); return i; } return -1; }
 const EXLABELS = ['تمرين', 'نشاط', 'تطبيق', 'مسألة', 'وضعية إدماجية'];
@@ -588,7 +589,8 @@ function exCfg(anchor, i) {
   const core = window.StudioCore, a = core.exList(ED.ed)[i].node.attrs, std = EXLABELS.includes(a.label);
   pop(anchor, `<h4>خصائص التمرين</h4><div class="st-pr"><label>التسمية</label><select class="st-sel" id="exl">${EXLABELS.map(l => `<option ${l === a.label ? 'selected' : ''}>${l}</option>`).join('')}<option value="__c" ${std ? '' : 'selected'}>اسم مخصص…</option></select></div><div class="st-pr" id="exlc" style="display:${std ? 'none' : ''}"><label>الاسم</label><input class="st-in" id="exlt" value="${h(std ? '' : a.label)}"></div>
    <div class="st-pr"><label>إظهار العنوان</label><input type="checkbox" id="exs" ${a.showTitle ? 'checked' : ''}></div><div class="st-pr"><label>الرقم يدوياً</label><input class="st-in" id="exn" style="width:6rem" placeholder="تلقائي" value="${h(a.num)}"></div>
-   <div class="st-pr"><label>النجوم (الصعوبة)</label><select class="st-sel" id="exst">${[0, 1, 2, 3, 4, 5].map(n => `<option value="${n}" ${a.stars === n ? 'selected' : ''}>${n ? '★'.repeat(n) : 'بدون'}</option>`).join('')}</select></div><div class="st-ft"><button class="st-b prim" id="exok">تطبيق</button></div>`, p => {
+   <div class="st-pr"><label>النجوم (الصعوبة)</label><select class="st-sel" id="exst">${[0, 1, 2, 3, 4, 5].map(n => `<option value="${n}" ${a.stars === n ? 'selected' : ''}>${n ? '★'.repeat(n) : 'بدون'}</option>`).join('')}</select></div><div class="st-ft"><button class="st-b" id="exfx" title="إطار/لون/خط فاصل/تنقيط لهذا التمرين فقط">تنسيق عرض التمرين…</button><button class="st-b prim" id="exok">تطبيق</button></div>`, p => {
+    $q('#exfx', p).onclick = () => { closePop(); exFxDialog(i); };
     $q('#exl', p).onchange = e => { $q('#exlc', p).style.display = e.target.value === '__c' ? '' : 'none'; };
     $q('#exok', p).onclick = () => { const sel = $q('#exl', p).value, label = sel === '__c' ? ($q('#exlt', p).value.trim() || 'تمرين') : sel; core.updateExercise(ED.ed, i, { label, showTitle: $q('#exs', p).checked, num: $q('#exn', p).value.trim(), stars: +$q('#exst', p).value }); closePop(); drawEx(); };
   });
@@ -653,28 +655,174 @@ function editFigure(pos) {
     else ed.chain().focus().insertContent({ type: 'figure', attrs: { scene, w: w || 260 } }).run();
   });
 }
-/* إعدادات الصفحة */
-function drawPageTab() {
-  const el = $q('#stpl'), p = ED.set.page, PG = window.StudioPages, ls = p.orient === 'landscape';
-  const n = (id, label, v, min, max, step) => `<label class="st-pgl">${label}<input class="st-in" id="${id}" type="number" value="${v}" min="${min}" max="${max}" step="${step || 1}"></label>`;
-  el.innerHTML = `<h4>الورقة</h4><div class="st-pgg"><label class="st-pgl">الحجم<select class="st-sel" id="pgs">${['A4', 'A3', 'A5', 'custom'].map(k => `<option value="${k}" ${p.size === k ? 'selected' : ''}>${k === 'custom' ? 'مخصص' : k}</option>`).join('')}</select></label><label class="st-pgl">الاتجاه<select class="st-sel" id="pgo"><option value="portrait" ${!ls ? 'selected' : ''}>عمودي</option><option value="landscape" ${ls ? 'selected' : ''}>أفقي</option></select></label>${p.size === 'custom' ? n('pgw', 'العرض mm', p.w, 60, 1000) + n('pgh', 'الارتفاع mm', p.h, 60, 1500) : ''}</div>
-   <h4>الأعمدة</h4><div class="st-pgg"><label class="st-pgl">عدد الأعمدة<select class="st-sel" id="pgc">${[1, 2, 3].filter(k => k <= (ls ? 3 : 2)).map(k => `<option ${p.cols === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>${n('pgg', 'المسافة بينها mm', p.gap, 0, 40, 0.5)}<label class="st-pgl">فاصل بين الأعمدة<input type="checkbox" id="pgr" ${p.rule ? 'checked' : ''}></label></div>
-   <h4>الهوامش (mm)</h4><div class="st-pgg">${n('pmt', 'أعلى', p.m.t, 0, 80)}${n('pmb', 'أسفل', p.m.b, 0, 80)}${n('pmr', 'يمين', p.m.r, 0, 80)}${n('pml', 'يسار', p.m.l, 0, 80)}</div>
-   <h4>حدود الصفحة والترقيم</h4><div class="st-pgg"><label class="st-pgl">إطار الصفحة<input type="checkbox" id="pbo" ${p.border.on ? 'checked' : ''}></label><label class="st-pgl">لون الإطار<input type="color" id="pbc" value="${p.border.color}"></label>${n('pbw', 'سمك الإطار', p.border.w, 0.5, 8, 0.5)}<label class="st-pgl">ترقيم الصفحات<input type="checkbox" id="pno" ${p.num.on ? 'checked' : ''}></label><label class="st-pgl">موضع الرقم<select class="st-sel" id="pnp">${[['center', 'وسط'], ['left', 'يسار'], ['right', 'يمين']].map(([v, t]) => `<option value="${v}" ${p.num.pos === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label><label class="st-pgl">الصيغة<select class="st-sel" id="pnf">${[['n', '1'], ['np', 'صفحة 1'], ['nN', '1 / 5'], ['npN', 'صفحة 1 من 5']].map(([v, t]) => `<option value="${v}" ${p.num.fmt === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
-   <label class="st-pgl" style="margin-top:.4rem">نص التذييل<input class="st-in" id="pft" value="${h(p.footer)}" placeholder="مثال: الأستاذ … — بالتوفيق"></label>
-   <h4>الترويسة</h4><div class="st-pgg"><label class="st-pgl">إظهارها<select class="st-sel" id="phd">${[['first', 'الصفحة الأولى فقط'], ['all', 'كل الصفحات'], ['none', 'بدون ترويسة']].map(([v, t]) => `<option value="${v}" ${p.hdr === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
-   <div class="st-pr" style="margin-top:.5rem"><button class="st-b prim" id="pgh1">تعديل الترويسة</button><button class="st-b" id="pgm">بيانات العمل</button></div><p class="st-muted">التوزيع النهائي على الصفحات والأعمدة يظهر في «معاينة الصفحات» وهو نفسه ما يُصدَّر.</p>`;
-  const set = (f) => { f(p); ED.set.page = PG.normPage(p); applyDocStyle(); drawHeaderView(); touch(); };
-  const on = (id, f, redraw) => { const e = $q('#' + id, el); e.oninput = e.onchange = () => { set(f.bind(null, e)); if (redraw) drawPageTab(); }; };
-  on('pgs', (e, q) => { q.size = e.value; if (e.value === 'custom' && !q.w) { q.w = 210; q.h = 297; } }, 1); on('pgo', (e, q) => { q.orient = e.value; }, 1);
-  ['pgw:w', 'pgh:h', 'pgg:gap'].forEach(x => { const [id, k] = x.split(':'); if ($q('#' + id, el)) on(id, (e, q) => { q[k] = +e.value || 0; }); });
-  on('pgc', (e, q) => { q.cols = +e.value; }); on('pgr', (e, q) => { q.rule = e.checked; });
-  [['pmt', 't'], ['pmb', 'b'], ['pmr', 'r'], ['pml', 'l']].forEach(([id, k]) => on(id, (e, q) => { q.m = { ...q.m, [k]: +e.value || 0 }; }));
-  on('pbo', (e, q) => { q.border = { ...q.border, on: e.checked }; }); on('pbc', (e, q) => { q.border = { ...q.border, color: e.value }; }); on('pbw', (e, q) => { q.border = { ...q.border, w: +e.value || 1 }; });
-  on('pno', (e, q) => { q.num = { ...q.num, on: e.checked }; }); on('pnp', (e, q) => { q.num = { ...q.num, pos: e.value }; }); on('pnf', (e, q) => { q.num = { ...q.num, fmt: e.value }; });
-  on('pft', (e, q) => { q.footer = e.value; }); on('phd', (e, q) => { q.hdr = e.value; });
-  $q('#pgh1', el).onclick = headerDialog; $q('#pgm', el).onclick = metaDialog;
+/* ===================== لوحة التصميم (الصفحة + القوالب + الأعمدة + التمارين + الحدود + الخطوط والألوان + PDF) ===================== */
+const LYT = () => window.StudioLayout;
+const getPath = (o, p) => p.split('.').reduce((c, k) => (c == null ? undefined : c[k]), o);
+function setPath(o, p, v) { const ks = p.split('.'); let c = o; ks.slice(0, -1).forEach(k => { if (c[k] == null || typeof c[k] !== 'object') c[k] = {}; c = c[k]; }); c[ks[ks.length - 1]] = v; }
+function normAll() { const PG = window.StudioPages, L = LYT(); ED.set.page = PG.normPage(ED.set.page); ED.set.theme = L.normTheme(ED.set.theme); ED.set.ex = L.normEx(ED.set.ex); }
+const LV = { tok: 0, tm: 0, prev: null };   // المعاينة المباشرة؛ prev = قالب قيد المعاينة قبل اعتماده
+
+/* التصميم الفعلي للمعاينة: الإعدادات الحالية، أو الإعدادات مع قالب لم يُعتمد بعد */
+function currentDesign() {
+  const L = LYT(), PG = window.StudioPages, b = { page: JSON.parse(JSON.stringify(ED.set.page)), theme: JSON.parse(JSON.stringify(ED.set.theme || {})), ex: ED.set.ex };
+  if (LV.prev) L.applyTemplate(b, LV.prev, ED.set.dir);
+  b.page = PG.normPage(b.page); b.theme = L.normTheme(b.theme); b.ex = L.normEx(b.ex); return b;
 }
+const varsFor = d => ({ ...docVars(), ...LYT().layoutVars({ theme: d.theme, ex: d.ex }) });
+function liveSoon(ms) { clearTimeout(LV.tm); LV.tm = setTimeout(refreshLive, ms == null ? 170 : ms); }
+async function refreshLive() {
+  const box = $q('#lvb'); if (!box || !ED || ED.mode === 'free') return; const tok = ++LV.tok;
+  try {
+    const PG = window.StudioPages, d = currentDesign(), pm = $q('#stmt .ProseMirror'); if (!pm) return;
+    [ED.set.arFont, ED.set.frFont].forEach(useFont); await document.fonts.ready;
+    const header = ED.header && d.page.hdr !== 'none' ? window.StudioHeader.renderHeader(ED.header, { kind: ED.kind, title: ED.title, meta: ED.meta }) : '';
+    const r = await PG.paginate({ dom: pm, set: d.page, header, dir: ED.set.dir, vars: varsFor(d), theme: d.theme, keepEx: d.ex.keep !== false, maxPages: 1 });
+    if (tok !== LV.tok || !$q('#lvb')) return;
+    const pg = r.pages[0]; box.innerHTML = ''; box.appendChild(pg);
+    const k = Math.min(1, (box.clientWidth - 14) / (r.W * PG.MM), 280 / (r.H * PG.MM)); pg.style.zoom = k;
+    const t = $q('#lvt'); if (t) t.textContent = 'المعاينة المباشرة — الصفحة 1' + (r.truncated ? ' (من عدة صفحات)' : '');
+  } catch (e) { if (box) box.textContent = 'تعذّرت المعاينة: ' + (e.message || ''); }
+}
+
+function drawPageTab() {
+  const L = LYT(), PG = window.StudioPages, el = $q('#stpl'), S = ED.set, p = S.page, th = S.theme, ex = S.ex, ls = p.orient === 'landscape', dir = S.dir;
+  ED.open = ED.open || new Set(['live', 'tpl']);
+  el.className = 'st-dsg';
+  const sec = (id, title, body) => `<details class="st-sec" data-s="${id}" ${ED.open.has(id) ? 'open' : ''}><summary>${title}</summary><div class="st-sb">${body}</div></details>`;
+  const nv = v => (v == null ? '' : v);
+  const fN = (k, label, v, min, max, step, ph) => `<label class="st-pgl">${label}<input class="st-in" type="number" data-k="${k}" value="${nv(v)}" min="${min}" max="${max}" step="${step || 1}"${ph != null ? ` placeholder="${h(ph)}" data-null="1"` : ''}></label>`;
+  const fC = (k, label, v, reset) => `<div class="st-pgl"><span>${label}${reset ? ` <button class="st-rs" data-reset="${k}" title="العودة للافتراضي">↺</button>` : ''}</span><input type="color" data-k="${k}" value="${v}"></div>`;
+  const fK = (k, label, v, rd) => `<label class="st-pgl ck"><input type="checkbox" data-k="${k}" ${v ? 'checked' : ''}${rd ? ' data-rd="1"' : ''}> ${label}</label>`;
+  const fS = (k, label, opts, cur, rd) => `<label class="st-pgl">${label}<select class="st-sel" data-k="${k}"${rd ? ' data-rd="1"' : ''}>${opts.map(([v, t]) => `<option value="${h(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${h(t)}</option>`).join('')}</select></label>`;
+  const SIZES = [['A4', 'A4'], ['A3', 'A3'], ['A5', 'A5'], ['Letter', 'Letter'], ['custom', 'مخصص']];
+  const d = currentDesign(), prevName = LV.prev ? (L.PAGE_TPL.find(t => t.id === LV.prev) || {}).name : '';
+
+  const live = `<div class="st-lvp"><div class="st-lvh"><span id="lvt">المعاينة المباشرة</span><button class="st-b" data-act="full">معاينة كاملة</button></div>${LV.prev ? `<div class="st-lvn">معاينة تصميم «${h(prevName)}» — لم يُعتمد بعد <button class="st-b prim" data-act="tpl-ok">اعتماد</button><button class="st-b" data-act="tpl-no">إلغاء</button></div>` : ''}<div class="st-lvb" id="lvb"></div></div>`;
+
+  const tpl = `<div class="st-tpg">${L.PAGE_TPL.map(t => `<button class="st-tpc ${p.tpl === t.id && !LV.prev ? 'on' : ''} ${LV.prev === t.id ? 'pv' : ''}" data-act="tpl:${t.id}" title="${h(t.desc)}"><span>${L.miniPage(t, dir)}</span><small>${h(t.name)}</small></button>`).join('')}</div><p class="st-muted" style="margin:.4rem 0 0">انقر تصميماً لمعاينته مباشرة على صفحتك، ثم «اعتماد». التصميم الأبيض الكلاسيكي هو الأساس، ولا تُفرض زخارف ولا ألوان.</p>`;
+
+  const page = `<div class="st-pgg">${fS('page.size', 'الحجم', SIZES, p.size, 1)}${fS('page.orient', 'الاتجاه', [['portrait', 'عمودي'], ['landscape', 'أفقي']], p.orient, 1)}${p.size === 'custom' ? fN('page.w', 'العرض mm', p.w, 60, 1000) + fN('page.h', 'الارتفاع mm', p.h, 60, 1500) : ''}${fS('page.hdr', 'الترويسة', [['first', 'الصفحة الأولى'], ['all', 'كل الصفحات'], ['none', 'بدون']], p.hdr)}</div>
+    <h5>ترقيم الصفحات والتذييل</h5><div class="st-pgg">${fK('page.num.on', 'ترقيم الصفحات', p.num.on)}${fS('page.num.pos', 'موضع الرقم', [['center', 'وسط'], ['left', 'يسار'], ['right', 'يمين']], p.num.pos)}${fS('page.num.fmt', 'الصيغة', [['n', '1'], ['np', 'صفحة 1'], ['nN', '1 / 5'], ['npN', 'صفحة 1 من 5']], p.num.fmt)}</div>
+    <label class="st-pgl" style="margin-top:.4rem">نص التذييل<input class="st-in" data-k="page.footer" value="${h(p.footer)}" placeholder="مثال: الأستاذ … — بالتوفيق"></label>
+    <div class="st-pr" style="margin-top:.5rem"><button class="st-b prim" data-act="hdr">تعديل الترويسة</button><button class="st-b" data-act="meta">بيانات العمل</button></div>`;
+
+  const cols = `<div class="st-pgg">${fS('page.cols', 'عدد الأعمدة', [1, 2, 3].filter(k => k <= (ls ? 3 : 2)).map(k => [k, k]), p.cols)}${fN('page.gap', 'المسافة بينها mm', p.gap, 0, 40, 0.5)}${fK('page.rule', 'خط فاصل بين الأعمدة', p.rule)}${fK('ex.keep', 'لا تقسّم التمرين بين عمودين إن اتسع في عمود', ex.keep)}</div>
+    <p class="st-muted" style="margin:.4rem 0 0">التوزيع عمودي: يمتلئ العمود الأول بالتمارين بترتيبها قبل الانتقال إلى الثاني. التمرين الأطول من عمود كامل يُقسَّم عند حدود فقراته.</p>`;
+
+  // الحدود: لكل جهة تفعيل + سمك + بعد عن حافة الورقة؛ والهوامش مستقلة عنها
+  const need = L.minMargins(p.border), bad = L.SIDES.filter(k => p.border.on && p.border[k].on && p.m[k] < need[k]);
+  const sideRows = L.SIDES.map(k => `<b>${L.SIDE_NAME[k]}</b><input type="checkbox" data-k="page.border.${k}.on" ${p.border[k].on ? 'checked' : ''} title="إظهار حد هذه الجهة"><input class="st-in" type="number" data-k="page.border.${k}.w" value="${p.border[k].w}" min="0" max="12" step="0.5" title="السمك px"><input class="st-in" type="number" data-k="page.border.${k}.off" value="${p.border[k].off}" min="0" max="80" step="0.5" title="البعد عن حافة الورقة mm">`).join('');
+  const bord = `<h5>الهوامش (mm) — مساحة المحتوى</h5><div class="st-pgg">${fN('page.m.t', 'أعلى', p.m.t, 0, 80, 0.5)}${fN('page.m.b', 'أسفل', p.m.b, 0, 80, 0.5)}${fN('page.m.r', 'يمين', p.m.r, 0, 80, 0.5)}${fN('page.m.l', 'يسار', p.m.l, 0, 80, 0.5)}</div>
+    <h5>حدود الصفحة</h5><div class="st-pgg">${fK('page.border.on', 'إظهار حدود الصفحة', p.border.on, 1)}${fS('page.border.style', 'النوع', L.BORDER_STYLES, p.border.style)}${fC('page.border.color', 'اللون', p.border.color)}${fN('page.border.radius', 'استدارة الزوايا mm', p.border.radius, 0, 40, 0.5)}</div>
+    <h5>لكل الجهات دفعة واحدة</h5><div class="st-pgg"><label class="st-pgl">السمك px<input class="st-in" type="number" data-all="w" min="0" max="12" step="0.5" placeholder="تطبيق"></label><label class="st-pgl">البعد عن الحافة mm<input class="st-in" type="number" data-all="off" min="0" max="80" step="0.5" placeholder="تطبيق"></label></div>
+    <h5>كل جهة بمفردها</h5><div class="st-sidr"><span></span><span class="st-muted">إظهار</span><span class="st-muted">السمك px</span><span class="st-muted">البعد mm</span>${sideRows}</div>
+    ${bad.length ? `<div class="st-warn">الحد قريب جداً من المحتوى في: ${bad.map(k => L.SIDE_NAME[k]).join('، ')}. <button class="st-b" data-act="fitm">ضبط الهوامش تلقائياً</button></div>` : ''}
+    <p class="st-muted" style="margin:.3rem 0 0">النوع «مزدوجة» يحتاج سمكاً ٣px فأكثر ليظهر الخطان. تُطبَّق هذه الإعدادات نفسها عند التصدير.</p>`;
+
+  const fonts = `<div class="st-pgg"><label class="st-pgl">الخط العربي<select class="st-sel" data-k="arFont">${fontOpts('ar', S.arFont)}</select></label><label class="st-pgl">الخط الفرنسي<select class="st-sel" data-k="frFont">${fontOpts('fr', S.frFont)}</select></label>${fN('size', 'حجم الخط pt', S.size, 8, 40, 0.5)}${fS('theme.decor', 'الزخرفة', L.DECORS, th.decor)}${fC('theme.accent', 'اللون الأساسي', th.accent)}${fC('theme.ink', 'لون النص', th.ink)}${fC('theme.paper', 'لون الورقة', th.paper)}</div>
+    <p class="st-muted" style="margin:.4rem 0 0">اللون الأساسي يتبعه الزخرفة وعناوين التمارين الملوّنة. لون الورقة الأبيض هو الأنسب للطباعة.</p>`;
+
+  const exs = `<div class="st-pgg">${fN('ex.gap', 'المسافة بين التمارين mm', ex.gap, 0, 40, 0.5, 'تلقائي')}</div>
+    <h5>خط فاصل أسفل كل تمرين</h5><div class="st-pgg">${fK('ex.sep.on', 'تفعيل الخط', ex.sep.on, 1)}${ex.sep.on ? fS('ex.sep.style', 'النمط', L.SEP_STYLES, ex.sep.style) + fC('ex.sep.color', 'اللون', ex.sep.color) + fN('ex.sep.w', 'السمك px', ex.sep.w, 0.25, 6, 0.25) + fN('ex.sep.m', 'المسافة فوقه mm', ex.sep.m, 0, 20, 0.5) : ''}</div>
+    <h5>تنقيط فقرات التمرين</h5><div class="st-pgg">${fK('ex.bul.on', 'تفعيل التنقيط', ex.bul.on, 1)}${ex.bul.on ? fS('ex.bul.ch', 'الرمز', L.BULLETS.map(c => [c, c]), ex.bul.ch) + fC('ex.bul.color', 'لونه', ex.bul.color || th.ink, 1) : ''}</div>
+    <p class="st-muted" style="margin:.4rem 0 0">الخط والتنقيط اختياريان ويمكن إيقافهما نهائياً. لتجاوز الإعداد لتمرين واحد: تبويب «التمارين» ← ⚙ ← «تنسيق عرض التمرين».</p>`;
+
+  const frames = `<div class="st-exg">${L.EX_STYLES.map(s => `<button class="st-exc ${ex.style === s.id ? 'on' : ''}" data-act="exs:${s.id}">${L.exDemo({ style: s.id }, th)}<small>${h(s.name)}</small></button>`).join('')}</div>
+    <div class="st-pgg" style="margin-top:.5rem">${fK('ex.frame', 'إطار التمرين مفعّل', ex.frame, 1)}</div>
+    ${ex.frame ? `<h5>تخصيص الإطار (اتركه فارغاً للقيمة الافتراضية للتصميم)</h5><div class="st-pgg">${fC('ex.bc', 'لون الإطار', ex.bc && ex.bc !== 'transparent' ? ex.bc : L.presetHex(ex.style, 'bc', th), 1)}${fC('ex.bg', 'لون الخلفية', ex.bg && ex.bg !== 'transparent' ? ex.bg : L.presetHex(ex.style, 'bg', th), 1)}${fN('ex.bw', 'سمك الإطار px', ex.bw, 0, 8, 0.5, 'تلقائي')}${fN('ex.r', 'نصف قطر الزوايا mm', ex.r, 0, 20, 0.5, 'تلقائي')}${fN('ex.pad', 'المسافة الداخلية mm', ex.pad, 0, 20, 0.5, 'تلقائي')}${fN('ex.gap', 'المسافة الخارجية mm', ex.gap, 0, 40, 0.5, 'تلقائي')}</div>` : ''}
+    <div class="st-pr" style="margin-top:.5rem"><button class="st-b" data-act="clearfx">إزالة التخصيصات الفردية من كل التمارين</button></div>
+    <p class="st-muted" style="margin:.3rem 0 0">تصميم التمرين مستقل عن تصميم الصفحة: يمكنك مثلاً صفحة بيضاء مع تمارين داخل إطارات ملوّنة.</p>`;
+
+  const pdf = S.pdf || {};
+  const pdfs = `<div class="st-pgg">${fS('pdf.size', 'حجم الورق', [['', 'كما في الوثيقة'], ['A4', 'A4'], ['A5', 'A5'], ['A3', 'A3'], ['Letter', 'Letter']], pdf.size || '')}${fS('pdf.orient', 'الاتجاه', [['', 'كما في الوثيقة'], ['portrait', 'عمودي'], ['landscape', 'أفقي']], pdf.orient || '')}${fN('pdf.margin', 'هوامش موحّدة mm', pdf.margin === '' ? null : pdf.margin, 0, 60, 0.5, 'كما في الوثيقة')}${fK('pdf.bw', 'أبيض وأسود (توفير الحبر)', pdf.bw)}</div>
+    <div class="st-pr" style="margin-top:.5rem"><button class="st-b prim" data-act="export">تصدير…</button></div>
+    <p class="st-muted" style="margin:.3rem 0 0">ملف PDF متجه حقيقي: النص قابل للتحديد والنسخ، والخطوط مضمَّنة، والإطارات والزخارف والمعادلات متجهة، بلا أي صورة للصفحة. يُنشأ من نفس صفحات المعاينة عبر «حفظ كـ PDF» في نافذة الطباعة.</p>`;
+
+  el.innerHTML = live +
+    sec('tpl', '🎨 تصاميم الصفحات', tpl) + sec('page', '📄 إعدادات الصفحة', page) + sec('cols', '▥ إعدادات الأعمدة', cols) +
+    sec('bord', '🔲 الحدود والهوامش', bord) + sec('font', '🅰 الخطوط والألوان', fonts) + sec('exs', '📝 إعدادات التمارين', exs) +
+    sec('frm', '🗂 تصاميم إطارات التمارين', frames) + sec('pdf', '⬇ إعدادات تصدير PDF', pdfs);
+
+  // فتح/طي الأقسام يُحفظ أثناء الجلسة
+  $$('details.st-sec', el).forEach(dt => { dt.ontoggle = () => { dt.open ? ED.open.add(dt.dataset.s) : ED.open.delete(dt.dataset.s); }; });
+  const after = (k, redraw) => {
+    normAll(); applyDocStyle(); if (/^(page|dir|size)/.test(k)) drawHeaderView();
+    if (k === 'arFont' || k === 'frFont') { [ED.set.arFont, ED.set.frFont].forEach(useFont); liveSoon(900); }
+    touch(); if (redraw) drawPageTab(); else liveSoon();
+  };
+  const onEv = e => {
+    const t = e.target, k = t.dataset && t.dataset.k; if (!k) return;
+    const isChoice = t.tagName === 'SELECT' || t.type === 'checkbox';
+    if (isChoice && e.type === 'input') return;            // القوائم والمربعات تُعالَج عند change فقط
+    if (!isChoice && e.type === 'change' && t.type !== 'color') return;   // الحقول النصية/الرقمية تُعالَج أثناء الكتابة
+    let v;
+    if (t.type === 'checkbox') v = t.checked;
+    else if (t.type === 'number') { if (t.value === '') { if (!t.dataset.null) return; v = null; } else { v = +t.value; if (!isFinite(v)) return; } }
+    else v = t.value;
+    if (k === 'page.num.pos' || k === 'page.num.fmt' || k === 'page.hdr' || k === 'page.orient' || k === 'page.size' || k === 'page.cols' || k === 'pdf.size' || k === 'pdf.orient') v = String(v).trim();
+    if (k === 'page.cols') v = +v;
+    if (k === 'pdf.margin' && v == null) v = '';
+    if (k === 'page.border.on' && v && !L.borderVisible({ ...ED.set.page.border, on: true })) { const b = ED.set.page.border; L.SIDES.forEach(s => { if (!(b[s].w > 0)) b[s].w = 1; b[s].on = true; }); }
+    if (k === 'page.size' && v === 'custom' && !(+ED.set.page.w > 0)) { setPath(ED.set, 'page.w', 210); setPath(ED.set, 'page.h', 297); }
+    setPath(ED.set, k, v); LV.prev = LV.prev && /^(page|theme)\./.test(k) ? null : LV.prev;
+    after(k, !!t.dataset.rd || k === 'page.border.on');
+  };
+  el.oninput = onEv; el.onchange = onEv;
+  el.onclick = async e => {
+    const rs = e.target.closest('[data-reset]'); if (rs) { setPath(ED.set, rs.dataset.reset, null); after(rs.dataset.reset, true); return; }
+    const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
+    if (a.startsWith('tpl:')) { LV.prev = a.slice(4); drawPageTab(); return; }
+    if (a === 'tpl-no') { LV.prev = null; drawPageTab(); return; }
+    if (a === 'tpl-ok') { L.applyTemplate(ED.set, LV.prev, ED.set.dir); LV.prev = null; after('page.tpl', true); return; }
+    if (a.startsWith('exs:')) { ED.set.ex = { ...ED.set.ex, style: a.slice(4), bc: null, bg: null, bw: null, r: null, pad: null, frame: true }; after('ex.style', true); return; }
+    if (a === 'fitm') { const n = L.minMargins(ED.set.page.border), m = ED.set.page.m; L.SIDES.forEach(s => { m[s] = Math.max(m[s], n[s]); }); after('page.m', true); return; }
+    if (a === 'clearfx') { sure('إزالة تنسيق العرض الخاص من كل التمارين وإرجاعها لإعدادات الوثيقة؟').then(ok => { if (!ok) return; const ed = ED.ed, core = window.StudioCore; core.exList(ed).forEach((x, i) => { if (x.node.attrs.fx) core.updateExercise(ed, i, { fx: '' }); }); touch(); liveSoon(); toast('أُزيلت التخصيصات الفردية', 'ok', 1800); }); return; }
+    if (a === 'full') return openPreview();
+    if (a === 'export') return exportDialog();
+    if (a === 'hdr') return headerDialog();
+    if (a === 'meta') return metaDialog();
+  };
+  // «لكل الجهات»: يطبّق القيمة على الجهات الأربع
+  $$('[data-all]', el).forEach(i => { i.oninput = () => { if (i.value === '') return; const v = +i.value; if (!isFinite(v)) return; L.SIDES.forEach(s => setPath(ED.set, `page.border.${s}.${i.dataset.all}`, v)); after('page.border', false); $$(`[data-k$=".${i.dataset.all}"]`, el).forEach(x => { if (/^page\.border\.[trbl]\./.test(x.dataset.k)) x.value = v; }); }; i.onchange = null; });
+  refreshLive();
+}
+
+/* تنسيق عرض تمرين واحد (تجاوزات اختيارية فوق إعدادات الوثيقة) — تُخزَّن في خاصية fx للتمرين */
+function exFxDialog(i) {
+  const L = LYT(), core = window.StudioCore, node = core.exList(ED.ed)[i].node, fx = L.fxParse(node.attrs.fx), th = ED.set.theme, g = ED.set.ex;
+  const nv = v => (v == null ? '' : v), tri = (id, cur, labels) => `<select class="st-sel" id="${id}">${[['', 'افتراضي (حسب الوثيقة)'], ['1', labels[0]], ['0', labels[1]]].map(([v, t]) => `<option value="${v}" ${(cur === true ? '1' : cur === false ? '0' : '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+  const sp = fx.sep || {}, bl = fx.bul || {};
+  modal(`<h3>تنسيق عرض ${h(node.attrs.label)} ${h(node.attrs.num || i + 1)}</h3><p class="st-muted">اتركه «افتراضي» ليتبع إعدادات الوثيقة. لا يؤثر هذا على محتوى التمرين.</p>
+   <div class="st-fg"><label>تصميم البطاقة<select class="st-sel" id="fxs"><option value="">افتراضي (حسب الوثيقة)</option>${L.EX_STYLES.map(s => `<option value="${s.id}" ${fx.style === s.id ? 'selected' : ''}>${h(s.name)}</option>`).join('')}</select></label>
+   <label>الإطار${tri('fxf', fx.frame, ['مفعّل', 'ملغى'])}</label>
+   <label>لون الإطار<input type="color" id="fxbc" value="${fx.bc && fx.bc !== 'transparent' ? fx.bc : L.presetHex(fx.style || g.style, 'bc', th)}" data-set="${fx.bc ? 1 : 0}"></label>
+   <label>لون الخلفية<input type="color" id="fxbg" value="${fx.bg && fx.bg !== 'transparent' ? fx.bg : L.presetHex(fx.style || g.style, 'bg', th)}" data-set="${fx.bg ? 1 : 0}"></label>
+   <label>سمك الإطار px<input class="st-in" type="number" id="fxbw" min="0" max="8" step="0.5" value="${nv(fx.bw)}" placeholder="افتراضي"></label>
+   <label>نصف قطر الزوايا mm<input class="st-in" type="number" id="fxr" min="0" max="20" step="0.5" value="${nv(fx.r)}" placeholder="افتراضي"></label>
+   <label>المسافة الداخلية mm<input class="st-in" type="number" id="fxpad" min="0" max="20" step="0.5" value="${nv(fx.pad)}" placeholder="افتراضي"></label>
+   <label>المسافة الخارجية mm<input class="st-in" type="number" id="fxgap" min="0" max="40" step="0.5" value="${nv(fx.gap)}" placeholder="افتراضي"></label>
+   <label>خط أسفل التمرين${tri('fxsp', sp.on, ['خط ظاهر', 'بدون خط'])}</label>
+   <label>لون ونمط الخط<span style="display:flex;gap:.3rem"><input type="color" id="fxspc" value="${sp.color || '#000000'}" style="flex:none;width:2.4rem"><select class="st-sel" id="fxsps">${L.SEP_STYLES.map(([v, t]) => `<option value="${v}" ${sp.style === v ? 'selected' : ''}>${t}</option>`).join('')}</select></span></label>
+   <label>سمك الخط px<input class="st-in" type="number" id="fxspw" min="0.25" max="6" step="0.25" value="${nv(sp.w)}" placeholder="1"></label>
+   <label>التنقيط${tri('fxbl', bl.on, ['مفعّل', 'معطّل'])}</label>
+   <label>رمز التنقيط<select class="st-sel" id="fxbc2">${L.BULLETS.map(c => `<option ${bl.ch === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label></div>
+   <div class="st-ft"><button class="st-b dng" data-rs>إعادة للافتراضي</button><span style="flex:1"></span><button class="st-b" data-x>إلغاء</button><button class="st-b prim" data-o>تطبيق</button></div>`, (m, close) => {
+    ['fxbc', 'fxbg'].forEach(id => { const c = $q('#' + id, m); c.oninput = () => { c.dataset.set = 1; }; });
+    const tv = id => ({ '': undefined, '1': true, '0': false }[$q('#' + id, m).value]), nn = id => { const v = $q('#' + id, m).value; return v === '' ? undefined : +v; };
+    $q('[data-x]', m).onclick = close;
+    $q('[data-rs]', m).onclick = () => { core.updateExercise(ED.ed, i, { fx: '' }); close(); touch(); drawEx(); liveSoon(); };
+    $q('[data-o]', m).onclick = () => {
+      const o = {}, put = (k, v) => { if (v !== undefined && !(typeof v === 'number' && isNaN(v))) o[k] = v; };
+      put('style', $q('#fxs', m).value || undefined); put('frame', tv('fxf'));
+      if ($q('#fxbc', m).dataset.set === '1') put('bc', $q('#fxbc', m).value); if ($q('#fxbg', m).dataset.set === '1') put('bg', $q('#fxbg', m).value);
+      put('bw', nn('fxbw')); put('r', nn('fxr')); put('pad', nn('fxpad')); put('gap', nn('fxgap'));
+      const so = tv('fxsp'); if (so !== undefined) o.sep = so ? { on: true, color: $q('#fxspc', m).value, style: $q('#fxsps', m).value, w: nn('fxspw') || 1, m: g.sep.m } : { on: false };
+      const bo = tv('fxbl'); if (bo !== undefined) o.bul = bo ? { on: true, ch: $q('#fxbc2', m).value } : { on: false };
+      core.updateExercise(ED.ed, i, { fx: Object.keys(o).length ? JSON.stringify(o) : '' }); close(); touch(); drawEx(); liveSoon();
+    };
+  });
+}
+
 function headerDialog() { window.StudioHeader.editHeader(ED.kind, { title: ED.title, meta: ED.meta }, ED.header, m => { ED.header = m; drawHeaderView(); touch(); }); }
 const META = { exam: [['examType', 'نوع الامتحان'], ['level', 'المستوى'], ['cls', 'القسم'], ['subject', 'المادة'], ['term', 'الفصل'], ['season', 'الموسم الدراسي'], ['school', 'المؤسسة'], ['duration', 'المدة'], ['total', 'العلامة الكاملة'], ['date', 'التاريخ'], ['teacher', 'اسم الأستاذ']], series: [['level', 'المستوى'], ['subject', 'المادة'], ['axis', 'المحور'], ['unit', 'الوحدة التعليمية'], ['season', 'الموسم الدراسي'], ['teacher', 'اسم الأستاذ'], ['school', 'المؤسسة'], ['description', 'وصف مختصر']], exercise: [['level', 'المستوى'], ['subject', 'المادة'], ['teacher', 'اسم الأستاذ'], ['school', 'المؤسسة'], ['season', 'الموسم الدراسي']] };
 function metaDialog() {
@@ -684,12 +832,12 @@ function metaDialog() {
 }
 
 /* ---------- المعاينة المقسّمة إلى صفحات + التصدير ---------- */
-async function buildPages(setOv) {
+async function buildPages(setOv, dz) {
   const PG = window.StudioPages, ae = document.activeElement; if (ae && ae.tagName === 'MATH-FIELD') { ae.blur(); await new Promise(r => setTimeout(r, 140)); }
-  const set = setOv || ED.set.page;
+  const set = setOv || ED.set.page, theme = (dz && dz.theme) || ED.set.theme, exs = (dz && dz.ex) || ED.set.ex;
   const header = ED.header && set.hdr !== 'none' ? window.StudioHeader.renderHeader(ED.header, { kind: ED.kind, title: ED.title, meta: ED.meta }) : '';
   [ED.set.arFont, ED.set.frFont].forEach(useFont); await document.fonts.ready;
-  return PG.paginate({ dom: $q('#stmt .ProseMirror'), set, header, dir: ED.set.dir, vars: docVars() });
+  return PG.paginate({ dom: $q('#stmt .ProseMirror'), set, header, dir: ED.set.dir, vars: { ...docVars(), ...window.StudioLayout.layoutVars({ theme, ex: exs }) }, theme, keepEx: exs.keep !== false });
 }
 async function openPreview() {
   const box = $q('.st-ed'); if (!box || $q('.st-pv')) return; toast('جارٍ تجهيز المعاينة…', 'ok', 1200);
@@ -708,14 +856,14 @@ async function openPreview() {
   pv.dataset.pages = pages.length;
 }
 function exportDialog() {
-  const p = ED.set.page, sizeOpt = (id, cur) => `<select class="st-sel" id="${id}"><option value="">كما في الوثيقة</option>${['A4', 'A3', 'A5'].map(k => `<option ${k === cur ? 'selected' : ''}>${k}</option>`).join('')}</select>`;
+  const p = ED.set.page, pd = ED.set.pdf || {}, sizeOpt = (id, cur) => `<select class="st-sel" id="${id}"><option value="">كما في الوثيقة</option>${['A4', 'A3', 'A5', 'Letter'].map(k => `<option ${k === cur ? 'selected' : ''}>${k}</option>`).join('')}</select>`;
   modal(`<h3>تصدير الوثيقة</h3><div class="st-fg"><label class="wd">الصيغة<select class="st-sel" id="xf"><option value="pdf">PDF عالي الجودة (متجه — يحافظ على الخطوط والمعادلات)</option><option value="phone">PDF مناسب للهاتف (صفحة ضيقة بعمود واحد)</option><option value="png">صور PNG (صفحة لكل ملف)</option><option value="jpg">صور JPG (صفحة لكل ملف)</option></select></label>
-   <label>الصفحات (مثال 1-3,5 — فارغ = الكل)<input class="st-in" id="xr" placeholder="الكل"></label><label>حجم الورق${sizeOpt('xs')}</label><label>الاتجاه<select class="st-sel" id="xo"><option value="">كما في الوثيقة</option><option value="portrait">عمودي</option><option value="landscape">أفقي</option></select></label><label>الهوامش (mm)<input class="st-in" id="xm" type="number" min="0" max="60" placeholder="كما في الوثيقة"></label><label>دقة الصور (DPI)<select class="st-sel" id="xd"><option>96</option><option>150</option><option selected>200</option><option>300</option></select></label><label>جودة JPG<select class="st-sel" id="xq"><option value="0.7">متوسطة</option><option value="0.85">جيدة</option><option value="0.95" selected>عالية</option></select></label></div>
-   <p class="st-muted" id="xh">PDF: تُفتح نافذة الطباعة — اختر «حفظ كـ PDF» وأوقف «الرؤوس والتذييلات» وتأكد أن الهوامش «بلا». النتيجة هي نفس صفحات المعاينة.</p><p class="st-err" id="xe"></p><div class="st-ft"><button class="st-b" data-x>إلغاء</button><button class="st-b" data-pr>طباعة مباشرة</button><button class="st-b prim" data-o>تصدير</button></div>`, (m, close) => {
+   <label>الصفحات (مثال 1-3,5 — فارغ = الكل)<input class="st-in" id="xr" placeholder="الكل"></label><label>حجم الورق${sizeOpt('xs', pd.size)}</label><label>الاتجاه<select class="st-sel" id="xo"><option value="">كما في الوثيقة</option><option value="portrait" ${pd.orient === 'portrait' ? 'selected' : ''}>عمودي</option><option value="landscape" ${pd.orient === 'landscape' ? 'selected' : ''}>أفقي</option></select></label><label>الهوامش (mm)<input class="st-in" id="xm" type="number" min="0" max="60" placeholder="كما في الوثيقة" value="${pd.margin === '' || pd.margin == null ? '' : pd.margin}"></label><label class="st-pgl ck" style="flex-direction:row;align-items:center;gap:.4rem"><input type="checkbox" id="xbw" ${pd.bw ? 'checked' : ''}> أبيض وأسود (توفير الحبر)</label><label>دقة الصور (DPI)<select class="st-sel" id="xd"><option>96</option><option>150</option><option selected>200</option><option>300</option></select></label><label>جودة JPG<select class="st-sel" id="xq"><option value="0.7">متوسطة</option><option value="0.85">جيدة</option><option value="0.95" selected>عالية</option></select></label></div>
+   <p class="st-muted" id="xh">PDF متجه: تُفتح نافذة الطباعة — اختر الوجهة «حفظ كـ PDF» (الصفحات بحجمها الحقيقي وبلا هوامش إضافية). النص قابل للتحديد والخطوط مضمَّنة ولا تُحوَّل الصفحة إلى صورة. اسم الملف المقترح هو اسم العمل.</p><p class="st-err" id="xe"></p><div class="st-ft"><button class="st-b" data-x>إلغاء</button><button class="st-b" data-pr>طباعة مباشرة</button><button class="st-b prim" data-o>تصدير</button></div>`, (m, close) => {
     $q('[data-x]', m).onclick = close;
     const run = async (fmt) => {
       const btn = $$('button', m).filter(b => b.dataset.o !== undefined || b.dataset.pr !== undefined); btn.forEach(b => { b.disabled = true; });
-      try { await doExport({ fmt, range: $q('#xr', m).value, size: $q('#xs', m).value, orient: $q('#xo', m).value, margin: $q('#xm', m).value, dpi: +$q('#xd', m).value, q: +$q('#xq', m).value }); close(); }
+      try { await doExport({ fmt, range: $q('#xr', m).value, size: $q('#xs', m).value, orient: $q('#xo', m).value, margin: $q('#xm', m).value, bw: $q('#xbw', m).checked, dpi: +$q('#xd', m).value, q: +$q('#xq', m).value }); close(); }
       catch (e) { $q('#xe', m).textContent = e.message; btn.forEach(b => { b.disabled = false; }); }
     };
     $q('[data-o]', m).onclick = () => run($q('#xf', m).value); $q('[data-pr]', m).onclick = () => run('pdf');
@@ -726,11 +874,17 @@ async function doExport(o) {
   if (o.fmt === 'phone') set = { ...set, size: 'custom', w: 110, h: 196, orient: 'portrait', cols: 1, rule: false, m: { t: 8, r: 8, b: 8, l: 8 }, gap: 4 };
   if (o.size) { set.size = o.size; } if (o.orient) { set.orient = o.orient; if (set.size === 'custom') { const [a, b] = [set.w, set.h]; if ((o.orient === 'landscape') !== (a > b)) { set.w = b; set.h = a; } } }
   if (o.margin !== '' && o.margin != null && !isNaN(+o.margin)) { const v = +o.margin; set.m = { t: v, r: v, b: v, l: v }; }
+  let dz = null;
+  if (o.bw) {   // أبيض وأسود: ألوان الصفحة والتمارين تتحول إلى الأسود/الأبيض (يوفّر الحبر ويبقى التصميم نفسه)
+    const th = { ...ED.set.theme, accent: '#000000', ink: '#000000', paper: '#ffffff' }, e0 = ED.set.ex;
+    dz = { theme: th, ex: { ...e0, bc: e0.bc ? '#000000' : null, bg: e0.bg && e0.bg !== 'transparent' ? '#ffffff' : e0.bg, sep: { ...e0.sep, color: '#000000' }, bul: { ...e0.bul, color: null } } };
+    set.border = { ...set.border, color: '#000000' };
+  }
   set = PG.normPage(set);
-  const { pages, W, H } = await buildPages(set), idx = PG.parseRange(o.range, pages.length);
+  const { pages, W, H } = await buildPages(set, dz), idx = PG.parseRange(o.range, pages.length);
   if (!idx.length) throw new Error('نطاق الصفحات غير صالح');
   const sel = idx.map(i => pages[i]), base = (ED.title || 'document').replace(/[\\/:*?"<>|]+/g, '_');
-  if (o.fmt === 'pdf' || o.fmt === 'phone') { await PG.printPages(sel, W, H); return; }
+  if (o.fmt === 'pdf' || o.fmt === 'phone') { await PG.printPages(sel, W, H, base); return; }
   const bad = unloadedFonts();   // الصور تُرسم بعزل عن الصفحة: إن لم يكن الخط محمّلاً فعلاً ستختلف عن المعاينة، فنُنبّه قبل التصدير
   if (bad.length && !(await sure('لم تُحمَّل هذه الخطوط بعد (ربما لا يوجد اتصال بالإنترنت): ' + bad.join('، ') + '. ستظهر الصور بخط بديل يختلف عن المعاينة. المتابعة؟'))) throw new Error('أُلغي التصدير');
   for (let k = 0; k < sel.length; k++) { const url = await PG.rasterize(sel[k], W, H, o.fmt, o.dpi, o.q); PG.download(url, `${base}-${idx[k] + 1}.${o.fmt}`); await new Promise(r => setTimeout(r, 350)); }
