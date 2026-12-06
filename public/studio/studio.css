@@ -242,3 +242,20 @@ math-field::part(menu-toggle),math-field::part(virtual-keyboard-toggle){font-siz
 .st-warn{font-size:.74rem;color:#8a5a00;background:#fff8dc;border:1px solid #f0d98a;border-radius:6px;padding:.3rem .45rem;margin:.3rem 0}
 .st-rs{border:0;background:transparent;cursor:pointer;color:var(--mut,#667);font-size:.8rem;padding:0 .2rem}
 .st-rs:hover{color:var(--stb)}
+
+/* ===== نافذة تصاميم الصفحات ===== */
+.st-tpm{position:fixed;inset:0;z-index:85;background:rgba(20,30,35,.28);backdrop-filter:blur(1.5px);display:flex;align-items:center;justify-content:center;padding:.8rem}
+.st-tpd{background:var(--card,#fff);color:var(--stk);border:1px solid var(--stbd);border-radius:14px;box-shadow:0 14px 48px rgba(0,0,0,.3);width:min(1040px,100%);max-height:min(88vh,760px);display:flex;flex-direction:column;overflow:hidden}
+.st-tph{display:flex;align-items:center;gap:.7rem;padding:.7rem 1rem;border-bottom:1px solid var(--stbd)}
+.st-tph b{font-size:1.05rem}.st-tph .st-muted{flex:1}
+.st-tpb{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(240px,1fr);gap:1rem;padding:1rem;overflow:hidden;min-height:0;flex:1}
+.st-tpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:.7rem;overflow:auto;align-content:start;padding:3px;min-height:0}
+.st-tpgrid .st-tpc{padding:6px;border-radius:10px}
+.st-tpgrid .st-tpc small{font-size:.8rem;display:flex;flex-direction:column;gap:1px;padding:.2rem 0}
+.st-tpgrid .st-tpc em{font-style:normal;color:#1b8a3a;font-size:.72rem;font-weight:700}
+.st-tpgrid .st-tpc.on{border-color:#1b8a3a;box-shadow:0 0 0 3px rgba(27,138,58,.2)}
+.st-tpgrid .st-tpc.pv{border-color:var(--stb);box-shadow:0 0 0 3px color-mix(in srgb,var(--stb) 30%,transparent)}
+.st-tpv{display:flex;flex-direction:column;min-height:0;overflow:auto}
+.st-tpv .st-lvb{min-height:200px;max-height:none;flex:none}
+.st-tpf{padding:.7rem 1rem;margin:0;border-top:1px solid var(--stbd)}
+@media(max-width:760px){.st-tpb{grid-template-columns:1fr;overflow:auto}.st-tpgrid{overflow:visible}.st-tpv{overflow:visible}.st-tpd{max-height:94vh}.st-tph .st-muted{display:none}.st-tph b{flex:1}}

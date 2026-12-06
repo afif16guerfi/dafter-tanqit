@@ -289,7 +289,7 @@ function mountEditor(doc, content, restored) {
   const usedFonts = new Set([set.arFont, set.frFont]); JSON.stringify([content.doc || {}, content.design || {}], (k, v) => { if (k === 'fontFamily' && v) usedFonts.add(nameOfStack(v)); return v; });
   usedFonts.forEach(useFont);
   $('#app').innerHTML = `<div class="st-wrap"><div class="st-ed">
-   <div class="st-top"><button class="st-b" data-c="back">→ الأعمال</button><input class="st-in st-title" id="stti" value="${h(doc.title)}" aria-label="اسم العمل"><span class="st-muted">${KIND[doc.kind]}</span><span class="st-ss" id="stss" role="status"></span><button class="st-b" data-c="hdr">ترويسة</button><button class="st-b" data-c="prev">معاينة الصفحات</button><button class="st-b" data-c="exp">تصدير</button><button class="st-b prim" data-c="save">حفظ</button></div>
+   <div class="st-top"><button class="st-b" data-c="back">→ الأعمال</button><input class="st-in st-title" id="stti" value="${h(doc.title)}" aria-label="اسم العمل"><span class="st-muted">${KIND[doc.kind]}</span><span class="st-ss" id="stss" role="status"></span><button class="st-b" data-c="tpls" title="اختيار تصميم الصفحة">🎨 تصاميم الصفحات</button><button class="st-b" data-c="hdr">ترويسة</button><button class="st-b" data-c="prev">معاينة الصفحات</button><button class="st-b" data-c="exp">تصدير</button><button class="st-b prim" data-c="save">حفظ</button></div>
    <div class="st-tb" id="sttb">${tbHTML()}</div>
    <div class="st-body"><div class="st-work" id="stwk"><div class="st-zoomwrap"><div class="st-sheet" id="stsh"><div id="sthdr" class="st-hdrv" title="انقر لتعديل الترويسة"></div><div id="stmt"></div></div></div></div>
    <aside class="st-side" id="stsd"><div class="st-tabs" id="stmain"></div><div class="st-tabs" id="sttabs"></div><div class="st-pal" id="stpl"></div><div class="st-ptip" id="stpt">انقر رمزاً لإدراجه (Shift = معادلة مستقلة). داخل المعادلة: / كسر، ^ أس، _ مؤشر، sqrt جذر، Tab للفراغ التالي، → للخروج من الأس.</div></aside></div></div></div>`;
@@ -395,7 +395,7 @@ function wire() {
     img: () => (E.mode === 'free' ? E.dz.addImg() : pickImage()), fig: () => (E.mode === 'free' ? E.dz.addFig() : editFigure(null)),
     tbx: () => (E.mode === 'free' ? E.dz.addText() : ch().insertContent({ type: 'textBox', content: [{ type: 'paragraph' }] }).run()),
     pgb: () => ch().insertContent({ type: 'pageBreak' }).run(), colb: () => ch().insertContent({ type: 'columnBreak' }).run(),
-    vt: () => editVT(null),
+    vt: () => editVT(null), tpls: () => tplModal(),
     hdr: () => (E.mode === 'free' ? E.dz.addHdr() : headerDialog()), prev: () => (E.mode === 'free' ? togglePreviewFree() : openPreview()), exp: () => (E.mode === 'free' ? exportFree() : exportDialog()),
   };
   root.addEventListener('mousedown', e => { const b = e.target.closest('.st-b,.st-pb'); if (b && !e.target.closest('input,select,label')) e.preventDefault(); });
@@ -660,33 +660,34 @@ const LYT = () => window.StudioLayout;
 const getPath = (o, p) => p.split('.').reduce((c, k) => (c == null ? undefined : c[k]), o);
 function setPath(o, p, v) { const ks = p.split('.'); let c = o; ks.slice(0, -1).forEach(k => { if (c[k] == null || typeof c[k] !== 'object') c[k] = {}; c = c[k]; }); c[ks[ks.length - 1]] = v; }
 function normAll() { const PG = window.StudioPages, L = LYT(); ED.set.page = PG.normPage(ED.set.page); ED.set.theme = L.normTheme(ED.set.theme); ED.set.ex = L.normEx(ED.set.ex); }
-const LV = { tok: 0, tm: 0, prev: null };   // المعاينة المباشرة؛ prev = قالب قيد المعاينة قبل اعتماده
+const LV = { tok: 0, tok2: 0, tm: 0, prev: null };   // المعاينة المباشرة؛ prev = قالب قيد المعاينة قبل اعتماده
 
 /* التصميم الفعلي للمعاينة: الإعدادات الحالية، أو الإعدادات مع قالب لم يُعتمد بعد */
-function currentDesign() {
+function currentDesign(prevId) {
   const L = LYT(), PG = window.StudioPages, b = { page: JSON.parse(JSON.stringify(ED.set.page)), theme: JSON.parse(JSON.stringify(ED.set.theme || {})), ex: ED.set.ex };
-  if (LV.prev) L.applyTemplate(b, LV.prev, ED.set.dir);
+  const tid = prevId === undefined ? LV.prev : prevId;
+  if (tid) L.applyTemplate(b, tid, ED.set.dir);
   b.page = PG.normPage(b.page); b.theme = L.normTheme(b.theme); b.ex = L.normEx(b.ex); return b;
 }
 const varsFor = d => ({ ...docVars(), ...LYT().layoutVars({ theme: d.theme, ex: d.ex }) });
 function liveSoon(ms) { clearTimeout(LV.tm); LV.tm = setTimeout(refreshLive, ms == null ? 170 : ms); }
-async function refreshLive() {
-  const box = $q('#lvb'); if (!box || !ED || ED.mode === 'free') return; const tok = ++LV.tok;
+async function refreshLive(boxSel, prevId, maxH) {
+  const sel = typeof boxSel === 'string' ? boxSel : '#lvb', box = $q(sel); if (!box || !ED || ED.mode === 'free') return; const tok = sel === '#lvb' ? ++LV.tok : ++LV.tok2;
   try {
-    const PG = window.StudioPages, d = currentDesign(), pm = $q('#stmt .ProseMirror'); if (!pm) return;
+    const PG = window.StudioPages, d = currentDesign(sel === '#lvb' ? undefined : prevId), pm = $q('#stmt .ProseMirror'); if (!pm) return;
     [ED.set.arFont, ED.set.frFont].forEach(useFont); await document.fonts.ready;
     const header = ED.header && d.page.hdr !== 'none' ? window.StudioHeader.renderHeader(ED.header, { kind: ED.kind, title: ED.title, meta: ED.meta }) : '';
     const r = await PG.paginate({ dom: pm, set: d.page, header, dir: ED.set.dir, vars: varsFor(d), theme: d.theme, keepEx: d.ex.keep !== false, maxPages: 1 });
-    if (tok !== LV.tok || !$q('#lvb')) return;
+    if (tok !== (sel === '#lvb' ? LV.tok : LV.tok2) || !$q(sel)) return;
     const pg = r.pages[0]; box.innerHTML = ''; box.appendChild(pg);
-    const k = Math.min(1, (box.clientWidth - 14) / (r.W * PG.MM), 280 / (r.H * PG.MM)); pg.style.zoom = k;
-    const t = $q('#lvt'); if (t) t.textContent = 'المعاينة المباشرة — الصفحة 1' + (r.truncated ? ' (من عدة صفحات)' : '');
+    const k = Math.min(1, (box.clientWidth - 14) / (r.W * PG.MM), (maxH || 280) / (r.H * PG.MM)); pg.style.zoom = k;
+    const t = sel === '#lvb' && $q('#lvt'); if (t) t.textContent = 'المعاينة المباشرة — الصفحة 1' + (r.truncated ? ' (من عدة صفحات)' : '');
   } catch (e) { if (box) box.textContent = 'تعذّرت المعاينة: ' + (e.message || ''); }
 }
 
 function drawPageTab() {
   const L = LYT(), PG = window.StudioPages, el = $q('#stpl'), S = ED.set, p = S.page, th = S.theme, ex = S.ex, ls = p.orient === 'landscape', dir = S.dir;
-  ED.open = ED.open || new Set(['live', 'tpl']);
+  ED.open = ED.open || new Set(['live']);
   el.className = 'st-dsg';
   const sec = (id, title, body) => `<details class="st-sec" data-s="${id}" ${ED.open.has(id) ? 'open' : ''}><summary>${title}</summary><div class="st-sb">${body}</div></details>`;
   const nv = v => (v == null ? '' : v);
@@ -699,7 +700,6 @@ function drawPageTab() {
 
   const live = `<div class="st-lvp"><div class="st-lvh"><span id="lvt">المعاينة المباشرة</span><button class="st-b" data-act="full">معاينة كاملة</button></div>${LV.prev ? `<div class="st-lvn">معاينة تصميم «${h(prevName)}» — لم يُعتمد بعد <button class="st-b prim" data-act="tpl-ok">اعتماد</button><button class="st-b" data-act="tpl-no">إلغاء</button></div>` : ''}<div class="st-lvb" id="lvb"></div></div>`;
 
-  const tpl = `<div class="st-tpg">${L.PAGE_TPL.map(t => `<button class="st-tpc ${p.tpl === t.id && !LV.prev ? 'on' : ''} ${LV.prev === t.id ? 'pv' : ''}" data-act="tpl:${t.id}" title="${h(t.desc)}"><span>${L.miniPage(t, dir)}</span><small>${h(t.name)}</small></button>`).join('')}</div><p class="st-muted" style="margin:.4rem 0 0">انقر تصميماً لمعاينته مباشرة على صفحتك، ثم «اعتماد». التصميم الأبيض الكلاسيكي هو الأساس، ولا تُفرض زخارف ولا ألوان.</p>`;
 
   const page = `<div class="st-pgg">${fS('page.size', 'الحجم', SIZES, p.size, 1)}${fS('page.orient', 'الاتجاه', [['portrait', 'عمودي'], ['landscape', 'أفقي']], p.orient, 1)}${p.size === 'custom' ? fN('page.w', 'العرض mm', p.w, 60, 1000) + fN('page.h', 'الارتفاع mm', p.h, 60, 1500) : ''}${fS('page.hdr', 'الترويسة', [['first', 'الصفحة الأولى'], ['all', 'كل الصفحات'], ['none', 'بدون']], p.hdr)}</div>
     <h5>ترقيم الصفحات والتذييل</h5><div class="st-pgg">${fK('page.num.on', 'ترقيم الصفحات', p.num.on)}${fS('page.num.pos', 'موضع الرقم', [['center', 'وسط'], ['left', 'يسار'], ['right', 'يمين']], p.num.pos)}${fS('page.num.fmt', 'الصيغة', [['n', '1'], ['np', 'صفحة 1'], ['nN', '1 / 5'], ['npN', 'صفحة 1 من 5']], p.num.fmt)}</div>
@@ -739,7 +739,7 @@ function drawPageTab() {
     <p class="st-muted" style="margin:.3rem 0 0">ملف PDF متجه حقيقي: النص قابل للتحديد والنسخ، والخطوط مضمَّنة، والإطارات والزخارف والمعادلات متجهة، بلا أي صورة للصفحة. يُنشأ من نفس صفحات المعاينة عبر «حفظ كـ PDF» في نافذة الطباعة.</p>`;
 
   el.innerHTML = live +
-    sec('tpl', '🎨 تصاميم الصفحات', tpl) + sec('page', '📄 إعدادات الصفحة', page) + sec('cols', '▥ إعدادات الأعمدة', cols) +
+    sec('page', '📄 إعدادات الصفحة', page) + sec('cols', '▥ إعدادات الأعمدة', cols) +
     sec('bord', '🔲 الحدود والهوامش', bord) + sec('font', '🅰 الخطوط والألوان', fonts) + sec('exs', '📝 إعدادات التمارين', exs) +
     sec('frm', '🗂 تصاميم إطارات التمارين', frames) + sec('pdf', '⬇ إعدادات تصدير PDF', pdfs);
 
@@ -785,6 +785,37 @@ function drawPageTab() {
   // «لكل الجهات»: يطبّق القيمة على الجهات الأربع
   $$('[data-all]', el).forEach(i => { i.oninput = () => { if (i.value === '') return; const v = +i.value; if (!isFinite(v)) return; L.SIDES.forEach(s => setPath(ED.set, `page.border.${s}.${i.dataset.all}`, v)); after('page.border', false); $$(`[data-k$=".${i.dataset.all}"]`, el).forEach(x => { if (/^page\.border\.[trbl]\./.test(x.dataset.k)) x.value = v; }); }; i.onchange = null; });
   refreshLive();
+}
+
+/* نافذة «تصاميم الصفحات»: بطاقات مصغّرة + معاينة حيّة على صفحتك؛ الاختيار يطبّق التصميم ويغلق النافذة.
+   لا تغيّر أي إعداد آخر (التمارين/الأعمدة/الحدود/الهوامش تبقى كما هي عدا ما يحدده القالب نفسه كما كان). */
+function tplModal() {
+  if ($q('.st-tpm')) return;
+  const L = LYT(), cur = ED.set.page.tpl || 'classic', dir = ED.set.dir; let sel = cur;
+  const ov = document.createElement('div'); ov.className = 'st-tpm st-wrap'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'تصاميم الصفحات');
+  ov.innerHTML = `<div class="st-tpd"><div class="st-tph"><b>تصاميم الصفحات</b><span class="st-muted">انقر بطاقة لمعاينتها على صفحتك، ثم «تطبيق» (أو انقر مرتين)</span><button class="st-b ic" data-tx="close" title="إغلاق دون تغيير" aria-label="إغلاق">✕</button></div>
+   <div class="st-tpb"><div class="st-tpgrid">${L.PAGE_TPL.map(t => `<button class="st-tpc ${t.id === cur ? 'on' : ''}" data-tid="${t.id}" title="${h(t.desc)}"><span>${L.miniPage(t, dir)}</span><small><b>${h(t.name)}</b>${t.id === cur ? '<em>✓ الحالي</em>' : ''}</small></button>`).join('')}</div>
+   <div class="st-tpv"><div class="st-lvh"><span id="tpn"></span></div><div class="st-lvb" id="tpvb"></div><p class="st-muted" id="tpd" style="margin:.4rem 0 0"></p></div></div>
+   <div class="st-ft st-tpf"><button class="st-b" data-tx="close">إغلاق بدون تغيير</button><button class="st-b prim" data-tx="ok" id="tpok">تطبيق</button></div></div>`;
+  document.body.appendChild(ov);
+  const kd = e => { if (e.key === 'Escape' && !document.querySelector('.st-mod')) close(); };
+  const close = () => { ov.remove(); document.removeEventListener('keydown', kd); LV.tok2++; };
+  document.addEventListener('keydown', kd);
+  const show = id => {
+    sel = id; const t = L.PAGE_TPL.find(x => x.id === id);
+    $$('.st-tpc', ov).forEach(c => c.classList.toggle('pv', c.dataset.tid === id));
+    $q('#tpn', ov).textContent = 'معاينة: ' + t.name + (id === cur ? ' (الحالي)' : ''); $q('#tpd', ov).textContent = t.desc;
+    $q('#tpok', ov).textContent = id === cur ? 'إبقاء التصميم الحالي' : 'تطبيق';
+    refreshLive('#tpvb', id, 360);
+  };
+  const apply = id => { close(); if (id !== cur) { L.applyTemplate(ED.set, id, ED.set.dir); normAll(); applyDocStyle(); drawHeaderView(); touch(); } if (ED.tab === 'pg') drawPageTab(); liveSoon(0); };
+  ov.onclick = e => {
+    if (e.target === ov || e.target.closest('[data-tx=close]')) return close();
+    if (e.target.closest('[data-tx=ok]')) return apply(sel);
+    const c = e.target.closest('[data-tid]'); if (c) show(c.dataset.tid);
+  };
+  ov.ondblclick = e => { const c = e.target.closest('[data-tid]'); if (c) apply(c.dataset.tid); };
+  show(cur); const f = $q('.st-tpc.on', ov) || $q('.st-tpc', ov); if (f) f.focus();
 }
 
 /* تنسيق عرض تمرين واحد (تجاوزات اختيارية فوق إعدادات الوثيقة) — تُخزَّن في خاصية fx للتمرين */
