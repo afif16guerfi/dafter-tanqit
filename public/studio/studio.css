@@ -283,3 +283,22 @@ math-field::part(menu-toggle),math-field::part(virtual-keyboard-toggle){font-siz
 .st-fbm button:hover{background:color-mix(in srgb,var(--stb) 18%,transparent)}
 .st-fbo.lk .st-fbm{opacity:.9}
 @media print{.st-fbl{display:none}}
+
+/* ===== v2: صور حرة، زر الحذف ×، سلاسة السحب ===== */
+.st-cn{position:sticky;top:0;z-index:20;margin:0 auto .4rem;max-width:min(100%,21cm);background:#eef7f8;border:1px solid color-mix(in srgb,var(--stb) 40%,transparent);border-radius:8px;padding:.35rem .6rem;font-size:.8rem;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.st-cn[hidden]{display:none}
+.st-fb{touch-action:none}
+.st-fbl.dragging,.st-fbl.dragging *{cursor:grabbing!important}
+.st-fb-img{cursor:move}.st-fb-img img{pointer-events:none;-webkit-user-drag:none}
+.st-fb.sel.st-fb-img:not(.st-fbs){outline:1.5px solid var(--stb);outline-offset:0}
+.st-fbi img{pointer-events:none}
+.st-fbm button.x{color:#fff;background:#d33;font-weight:700;font-size:1rem;padding:1px 7px;margin-inline-start:3px}
+.st-fbm button.x:hover{background:#b11}
+.st-fbx{position:absolute;width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:#d33;color:#fff;font-size:17px;line-height:1;font-weight:700;cursor:pointer;pointer-events:auto;box-shadow:0 1px 5px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:0}
+.st-fbx:hover{background:#b11}
+.st-fbt{position:absolute;pointer-events:none;z-index:8}
+.st-fbt .st-fbm{position:absolute;left:0;top:0}
+.st-fbt .st-fbx{position:absolute;margin:0}
+
+.st-fbo.below .st-fbr{top:auto;bottom:-30px}
+.st-fbo.below .st-fbr::after{top:auto;bottom:100%}

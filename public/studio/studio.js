@@ -64,8 +64,8 @@ const MODS = ['studio.bundle.js', 'layout.js', 'header.js', 'pages.js', 'floatbo
 function loadCore() {
   if (window.StudioCore && window.StudioLayout && window.StudioPages && window.StudioFloat && window.StudioDesign) return Promise.resolve();
   if (corePromise) return corePromise;
-  for (const href of ['/studio/mathlive-static.css?v=7', '/studio/studio.css?v=7']) { if (!document.querySelector(`link[href="${href}"]`)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); } }
-  corePromise = (async () => { for (const m of MODS) { if (m === 'studio.bundle.js' || !window.StudioCore) await loadScript('/studio/' + m + '?v=7'); else await loadScript('/studio/' + m + '?v=7').catch(() => {}); } })().catch(e => { corePromise = null; throw e; });
+  for (const href of ['/studio/mathlive-static.css?v=8', '/studio/studio.css?v=8']) { if (!document.querySelector(`link[href="${href}"]`)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); } }
+  corePromise = (async () => { for (const m of MODS) { if (m === 'studio.bundle.js' || !window.StudioCore) await loadScript('/studio/' + m + '?v=8'); else await loadScript('/studio/' + m + '?v=8').catch(() => {}); } })().catch(e => { corePromise = null; throw e; });
   return corePromise;
 }
 
@@ -264,7 +264,7 @@ function tbHTML() {
     g(b('right', '⇥', 'محاذاة لليمين') + b('center', '↔', 'توسيط') + b('left', '⇤', 'محاذاة لليسار') + b('justify', '☰', 'ضبط') + b('rtl', 'RTL', 'اتجاه الفقرة: من اليمين إلى اليسار') + b('ltr', 'LTR', 'اتجاه الفقرة: من اليسار إلى اليمين') + b('adir', 'Auto', 'اتجاه تلقائي حسب أول حرف')) +
     g(b('ul', '•≡', 'قائمة نقطية') + b('ol', '1≡', 'قائمة مرقمة') + b('indp', '⇥', 'زيادة المسافة البادئة') + b('indm', '⇤', 'إنقاص المسافة البادئة') + b('spc', '↕', 'التباعد بين الأسطر والفقرات')) +
     g(b('table', '▦', 'الجداول')) +
-    g(`<button class="st-b prim" data-c="ex" title="إضافة تمرين جديد">＋ تمرين</button><button class="st-b" data-c="img" title="إدراج صورة (PNG, JPG, SVG)">🖼 صورة</button><button class="st-b" data-c="fig" title="رسم شكل هندسي">△ شكل</button><button class="st-b" data-c="tbx" title="مربع نص داخل تدفق المحتوى">▭ مربع نص</button><button class="st-b" data-c="fbx" title="مربع نص حر عائم: يوضع ويُسحب ويُدوَّر في أي مكان من الصفحة">⬚ مربع نص حر</button><button class="st-b" data-c="vt" title="جدول إشارات أو تغيرات">⊞ إشارات/تغيرات</button><button class="st-b" data-c="pgb" title="فاصل صفحة">⤓ صفحة</button><button class="st-b" data-c="colb" title="فاصل عمود">⫴ عمود</button>`) +
+    g(`<button class="st-b prim" data-c="ex" title="إضافة تمرين جديد">＋ تمرين</button><button class="st-b" data-c="img" title="إدراج صورة (PNG, JPG, SVG)">🖼 صورة</button><button class="st-b" data-c="fig" title="رسم شكل هندسي">△ شكل</button><button class="st-b" data-c="tbx" title="مربع نص داخل تدفق المحتوى">▭ مربع نص</button><button class="st-b" data-c="fbx" title="مربع نص حر عائم: يوضع ويُسحب ويُدوَّر في أي مكان من الصفحة">⬚ مربع نص حر</button><button class="st-b" data-c="fim" title="صورة حرة: تُسحب وتُدوَّر وتُحجَّم في أي مكان من الصفحة">🖼 صورة حرة</button><button class="st-b" data-c="vt" title="جدول إشارات أو تغيرات">⊞ إشارات/تغيرات</button><button class="st-b" data-c="pgb" title="فاصل صفحة">⤓ صفحة</button><button class="st-b" data-c="colb" title="فاصل عمود">⫴ عمود</button>`) +
     g(`<button class="st-b prim" data-c="mi" title="إدراج معادلة داخل النص (Alt+=)">∑ معادلة</button><button class="st-b" data-c="mb" title="معادلة مستقلة في سطر خاص">∑ مستقلة</button><button class="st-b" data-c="tex" title="إدراج من LaTeX">LaTeX</button><button class="st-b" data-c="pal" id="stpb" title="لوحة المعادلات والرموز">لوحة الرموز</button>`) +
     g(`<input type="range" id="stzm" min="40" max="160" value="100" title="التكبير" style="width:80px"><span class="st-muted" id="stzv">100%</span><button class="st-b" data-c="set" title="إعدادات الوثيقة">⚙ إعدادات</button><button class="st-b" data-c="fm" title="إدارة الخطوط">الخطوط</button>`);
 }
@@ -303,7 +303,7 @@ function mountEditor(doc, content, restored) {
   // مربعات النص الحرة (عائمة، مستقلة عن التمارين والأعمدة)
   ED.fb = window.StudioFloat.mount({
     sheet: $q('#stsh'), boxes: content.boxes || [], dims: () => window.StudioPages.dims(ED.set.page), dir: () => ED.set.dir, scroller: () => $q('#stwk'),
-    touch, syncTb, setActive: e => { ED.act = e; },
+    touch, syncTb, setActive: e => { ED.act = e; }, pickImage: pickFloatImage, confirm: m => sure(m),
     onSelect: it => { if (it) { ED.panel = true; $q('#stsd').classList.remove('hid'); ED.tab = 'fb'; } else if (ED.tab === 'fb') ED.tab = 'sym'; drawSide(); },
     onChange: () => { if (ED.tab === 'fb') ED.fb.sync($q('#stpl')); },
   });
@@ -322,7 +322,9 @@ function applyDocStyle() {
   const p = window.StudioPages.normPage(s.page), [W, H] = window.StudioPages.dims(p);
   sh.style.width = W + 'mm'; sh.style.minHeight = H + 'mm'; sh.style.padding = `${p.m.t}mm ${p.m.r}mm ${p.m.b}mm ${p.m.l}mm`;
   if (window.StudioLayout) { window.StudioLayout.decorateSheet(sh, p, s.theme); sh.classList.toggle('st-keepex', !s.ex || s.ex.keep !== false); }   // حدود الصفحة ولون الورقة تظهر مباشرة أثناء التحرير
-  const pm = $q('#stmt .ProseMirror'); if (pm) { pm.setAttribute('dir', s.dir || 'rtl'); pm.style.columnCount = p.cols > 1 ? p.cols : 'auto'; pm.style.columnGap = p.gap + 'mm'; pm.style.columnRule = p.rule ? '1px solid #888' : 'none'; }
+  const pm = $q('#stmt .ProseMirror'); if (pm) { pm.setAttribute('dir', s.dir || 'rtl'); pm.style.columnCount = 'auto'; pm.style.columnGap = ''; pm.style.columnRule = 'none'; }   // لا أعمدة CSS متوازنة في التحرير: كانت توزّع التمارين بالتساوي بدل التسلسل العمودي
+  { const wk = $q('#stwk'); let nb = $q('#stcn'); if (wk && !nb) { nb = document.createElement('div'); nb.id = 'stcn'; nb.className = 'st-cn'; wk.insertBefore(nb, wk.firstChild); nb.onclick = e => { if (e.target.closest('[data-pv]')) openPreview(); }; }
+    if (nb) { nb.hidden = !(p.cols > 1); nb.innerHTML = p.cols > 1 ? `▥ الصفحة مقسّمة إلى <b>${p.cols}</b> أعمدة: يمتلئ العمود الأول بالتمارين بترتيبها ثم الثاني، ولا ينقسم التمرين بين عمودين. التوزيع الفعلي في المعاينة وPDF. <button class="st-b" data-pv>معاينة الصفحات</button>` : ''; } }
   $q('#sthdr').setAttribute('dir', s.dir || 'rtl');
   if (ED.fb) ED.fb.relayout();
 }
@@ -405,6 +407,7 @@ function wire() {
     pgb: () => ch().insertContent({ type: 'pageBreak' }).run(), colb: () => ch().insertContent({ type: 'columnBreak' }).run(),
     vt: () => editVT(null), tpls: () => tplModal(),
     fbx: () => (E.mode === 'free' ? E.dz.addText() : E.fb.add()),
+    fim: async () => { if (E.mode === 'free') return CMD.img(); const m = await pickFloatImage(); if (m) E.fb.addImage(m.src, m.ar); },
     hdr: () => (E.mode === 'free' ? E.dz.addHdr() : headerDialog()), prev: () => (E.mode === 'free' ? togglePreviewFree() : openPreview()), exp: () => (E.mode === 'free' ? exportFree() : exportDialog()),
   };
   root.addEventListener('mousedown', e => { const b = e.target.closest('.st-b,.st-pb'); if (b && !e.target.closest('input,select,label')) e.preventDefault(); });
@@ -570,7 +573,7 @@ let sideT = 0;
 const drawSideSoon = () => { clearTimeout(sideT); sideT = setTimeout(() => ED && drawSide(), 160); };
 function drawSide() {
   if (ED.mode === 'free') return drawSideFree();
-  const T = [['sym', 'الرموز'], ['ex', 'التمارين'], ['pr', 'الخصائص'], ['pg', 'التصميم']]; if (ED.fb && ED.fb.selected()) T.push(['fb', 'مربع النص']); else if (ED.tab === 'fb') ED.tab = 'sym';
+  const T = [['sym', 'الرموز'], ['ex', 'التمارين'], ['pr', 'الخصائص'], ['pg', 'التصميم']]; if (ED.fb && ED.fb.selected()) T.push(['fb', ED.fb.selected().t === 'img' ? 'الصورة' : 'مربع النص']); else if (ED.tab === 'fb') ED.tab = 'sym';
   $q('#stmain').innerHTML = T.map(([k, n]) => `<button class="st-b ${ED.tab === k ? 'on' : ''}" data-st="${k}">${n}</button>`).join('');
   $$('[data-st]', $q('#stmain')).forEach(b => { b.onmousedown = e => e.preventDefault(); b.onclick = () => { ED.tab = b.dataset.st; drawSide(); }; });
   const sym = ED.tab === 'sym'; $q('#sttabs').style.display = sym ? '' : 'none'; $q('#stpt').style.display = sym ? '' : 'none';
@@ -637,6 +640,18 @@ function drawProps() {
   $q('#pdel', el).onclick = () => { const x = selTarget(); if (x) { ED.ed.view.dispatch(ED.ed.state.tr.delete(x.pos, x.pos + x.node.nodeSize)); ED.ed.view.focus(); } };
 }
 /* الصور */
+function pickFloatImage() {   // صورة من الجهاز لمربع نص أو كعنصر حر؛ تُحفظ بجودتها (حتى 2000px) دون ضغط إضافي
+  return new Promise(res => {
+    const f = document.createElement('input'); f.type = 'file'; f.accept = '.png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/svg+xml';
+    f.oncancel = () => res(null);
+    f.onchange = async () => {
+      const file = f.files[0]; if (!file) return res(null);
+      try { const src = await window.StudioHeader.readImage(file, 2000), im = new Image(); await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('ملف الصورة غير صالح')); im.src = src; }); res({ src, ar: (im.naturalWidth || 1) / (im.naturalHeight || 1) }); }
+      catch (e) { toast(e.message, 'er', 5000); res(null); }
+    };
+    f.click();
+  });
+}
 function pickImage(replace) {
   const f = document.createElement('input'); f.type = 'file'; f.accept = '.png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/svg+xml';
   f.onchange = async () => {
